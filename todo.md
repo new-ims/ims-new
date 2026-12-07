@@ -42,3 +42,12 @@ Scenario 2
 Complete Step -----> Calculate the current selected Step          -----------> Enter Step
 
 
+
+# Kobi Tasks
+
+1. Create Components for Layout, Controls, Expanders, etc
+2. Implement "Writeback" package that allows to support different types of form writeback to process store
+
+
+
+

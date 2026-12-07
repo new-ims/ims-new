@@ -1,7 +1,9 @@
-# Components
+# Visual Aspects
+
+## Components
 1. Section Expander
 
-# Layouts
+## Layouts
 1. Rows and Columns
 2. Table for Form Arrays
 3. Table with Expander rows
@@ -16,3 +18,25 @@
 5. check box field
 6. single auto complete
 7. multi auto complete
+
+
+# Logical Aspects
+We have certain situations that are currently handled by subscribing to value changes. we divide them into the following categories:
+
+## Conditional Validation
+Some fields have validators that depend on value of other fields. This will now be handled using schema functions with "when" clause
+
+## Enable and Disable
+Some fields need to be enabled or disabled based on the value of other fields. This will now be handled using schema functions with "when" clause as well.
+
+## Field Writeback
+In some cases, changing a specific value triggers changes in other values - this will be handled using linksedSignal to the source process, with a set function, on top of which, we will allow to set rules that locate specific changes and translate them to process updaters
+
+## Field Writeback with conditional logic
+In some cases, the writeback depends not only on the current value but also on how it relates to the previous value. 
+
+## Field Writback with Asynchronous logic
+Linked signal supports synchronous writeback but in some cases we have assyncronous side effects. In these cases we will not rely on the linkedSignal, instead we will trigger asynchronous operations, these can be:
+1. API calls, that perhaps later add additional changes to the process
+2. Modal Dialogs, where the user interacts with some data
+
