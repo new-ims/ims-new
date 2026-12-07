@@ -6,6 +6,7 @@ import { inject } from '@angular/core';
 import { FakeModels } from '@fake-models';
 import { updateMany, updateManyIf } from '@common/utils';
 import { onEnterHolidayStep } from './services/entires';
+import { HolidayRequest } from './components/holiday-request/holiday-request';
 
 const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processType) => ({
   processName: processType === 'holiday' ? 'Holiday Process' : 'Holiday Continuation Process',
@@ -35,11 +36,13 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
     {
       name: 'REQUEST',
       label: 'טופס בקשה',
+      component: HolidayRequest,
       overrideIsEnabled: (process) => [
         process.vacationType !== 'business',
         'vacation type must not be business',
       ],
       requiredLookups: ['days'],
+
     },
     {
       name: 'SCHEDULE',
