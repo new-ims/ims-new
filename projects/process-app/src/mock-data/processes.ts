@@ -99,7 +99,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     insured: {
       identity: 987654321
     },
-    isInThePast: true,
+    isInThePast: false,
     wasEntered: false,
     policies: [
       {

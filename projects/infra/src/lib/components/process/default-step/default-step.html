@@ -1,1 +1,11 @@
-<p>default-step works!</p>
+<h1>קונפיגורציית טאבים</h1>
+@for(entry of debugComments(); track entry.key) {
+    <div class="entry">
+        <div class="key">
+            {{entry.key}}
+        </div>
+        <div class="value">
+            {{entry.value}}
+        </div>
+    </div>
+}
