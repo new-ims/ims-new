@@ -25,13 +25,9 @@
     @for (tab of infoVms.infos; track tab.id) {
       <lib-tab [tabId]="tab.id" [disabled]="!tab.isEnabled">
         <ng-template libTabLabel>{{ tab.label }}</ng-template>
-        <div *libTabContent>
-          <pre>
-            <code>
-            {{infoVms | json}}
-            </code>
-          </pre>
-        </div>
+        <ng-container *libTabContent>
+          <ng-container *ngComponentOutlet="tab.component"/>
+        </ng-container>
       </lib-tab>
     }
   </lib-tabs>

@@ -8,7 +8,7 @@ export function configVmFromSlice(processConfig: ProcessConfig | null): ConfigVm
     const infoTabs: ConfigInfoTabVm[] = processConfig.infos.map(info => ({
         id: info.id,
         label: info.label,
-        component: info.component, 
+        component: info.component ?? DefaultStep, 
         overrideIsEnabled: info.overrideIsEnabled ?? null,
         overrideIsVisible: info.overrideIsVisible ?? null
     }));
