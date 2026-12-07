@@ -36,8 +36,8 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
       name: 'REQUEST',
       label: 'טופס בקשה',
       overrideIsEnabled: (process) => [
-        process.vacationType === 'business',
-        'vacation type must be business',
+        process.vacationType !== 'business',
+        'vacation type must not be business',
       ],
       requiredLookups: ['days'],
     },
