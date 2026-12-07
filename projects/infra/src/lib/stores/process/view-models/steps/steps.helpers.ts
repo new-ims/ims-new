@@ -54,12 +54,20 @@ export function buildProcessStepsVm(
   const activeStep = steps.find((s) => s.isActive);
   const selectedStep = activeStep ? activeStep : steps[0];
   const selectedStepIndex = steps.indexOf(selectedStep);
+  const debugCommentEntries = steps.flatMap((s) => Object
+    .entries(s.debugComments)
+    .map(([key, value]) => `${key}, (${value})`)
+    .map(entry => [s.label, entry] as const)
+    );
+  
+  const debugComments = Object.fromEntries(debugCommentEntries);
 
   return {
     steps,
     selectedStep,
     selectedStepName: selectedStep.name,
     selectedStepIndex,
+    debugComments,
   };
 
   function buildStepVm(step: ConfigStepTabVm, index: number): StepVm | null {
@@ -72,16 +80,18 @@ export function buildProcessStepsVm(
     const [isEnabledResult, isEnabledComment] = getIsEnabled();
     const [isReadonlyResult, isReadonlyComment] = isReadonly();
 
+    const debugComments = Object.fromEntries([
+      isEnabledResult ? null : ['disabled', isEnabledComment] as const,
+      isReadonlyResult ? null : ['readonly', isReadonlyComment] as const,
+    ].filter((comment) => comment !== null));
+
     return {
       ...step,
       stepIndex: index + 1,
       isEnabled: isEnabledResult,
       isActive: isActive(),
       isReadonly: isReadonlyResult,
-      debugComments: {
-        isEnabled: isEnabledComment,
-        isReadonly: isReadonlyComment
-      }
+      debugComments
     };
 
     function isVisible(): CommentedPredicateResult {

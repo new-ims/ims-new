@@ -13,13 +13,9 @@
     @for (tab of stepVms.steps; track tab.name) {
       <lib-tab [tabId]="tab.name" [disabled]="!tab.isEnabled">
         <ng-template libTabLabel>{{ tab.label }}</ng-template>
-        <div *libTabContent>
-          <pre>
-            <code>
-            {{stepVms | json}}
-            </code>
-          </pre>
-        </div>
+        <ng-container *libTabContent>
+          <ng-container *ngComponentOutlet="tab.component" />
+        </ng-container>
       </lib-tab>
     }
   </lib-tabs>

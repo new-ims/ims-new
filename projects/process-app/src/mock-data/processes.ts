@@ -93,7 +93,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     stepName: 'APPROVAL_AUTHORITY',
     step: 2,
     selectedTab: 'APPROVAL_AUTHORITY',
-    insuredVerified: false,
+    insuredVerified: true,
     module: 'TOOLS',
     company: 'MIGDAL',
     insured: {

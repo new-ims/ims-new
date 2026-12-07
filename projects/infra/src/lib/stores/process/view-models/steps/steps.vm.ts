@@ -17,4 +17,5 @@ export interface ProcessStepsVm {
     readonly selectedStep: StepVm | null;
     readonly selectedStepName: string;
     readonly selectedStepIndex: number;
+    readonly debugComments: Record<string, string>;
 }
