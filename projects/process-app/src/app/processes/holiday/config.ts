@@ -67,7 +67,7 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
           policies: updateMany(process.policies, (po) => ({
             claims: updateManyIf(
               po.claims,
-              (c) => Date.parse(c.startDate) > Date.parse('2024-08-01'),
+              (c) => c.startDate > Date.parse('2024-08-01'),
               (_) => ({ wasStarted: true }),
             ),
           })),

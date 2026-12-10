@@ -2,7 +2,7 @@ import { reduceArray, reduceObject, updateManyIf } from '@common/utils';
 import { FakeModels } from '@fake-models';
 import { PartialStateUpdater } from '@ngrx/signals';
 
-export function setClaimStartEnd(maxDays: number, newStart: string, newEnd: string)
+export function setClaimStartEnd(maxDays: number, newStart: number, newEnd: number)
     : PartialStateUpdater<FakeModels.AnyHolidayProcess> {
     return process => ({
         policies: updateManyIf(process.policies, policy => policy.maxDays <= maxDays, policy => ({
@@ -26,7 +26,7 @@ export function setClaimStatus(wasStarted: boolean): PartialStateUpdater<FakeMod
 
 export function changeSomeFields(): PartialStateUpdater<FakeModels.AnyHolidayProcess> {
     return reduceObject(
-        setClaimStartEnd(5, '2024-01-01', '2024-01-05'),
+        setClaimStartEnd(5, Date.parse('2024-01-01'), Date.parse('2024-01-05')),
         setClaimStatus(true)
     );
 }

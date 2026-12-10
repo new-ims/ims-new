@@ -24,18 +24,18 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
         carryOverDays: 5,
         claims: [
           {
-            startDate: '2024-06-01',
-            endDate: '2024-06-10',
+            startDate: 1717200000000,
+            endDate: 1717977600000,
             wasStarted: true
           }, 
           {
-            startDate: '2024-07-01',
-            endDate: '2024-07-05',
+            startDate: 1719792000000,
+            endDate: 1720137600000,
             wasStarted: false
           },
           {
-            startDate: '2024-08-12',
-            endDate: '2024-08-16',
+            startDate: 1723420800000,
+            endDate: 1723766400000,
             wasStarted: false
           }
         ]
@@ -45,18 +45,18 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
         carryOverDays: 7,
         claims: [
           {
-            startDate: '2024-01-14',
-            endDate: '2024-01-18',
+            startDate: 1705190400000,
+            endDate: 1705536000000,
             wasStarted: true
           },
           {
-            startDate: '2024-04-21',
-            endDate: '2024-04-25',
+            startDate: 1713657600000,
+            endDate: 1714003200000,
             wasStarted: true
           },
           {
-            startDate: '2024-09-08',
-            endDate: '2024-09-12',
+            startDate: 1725753600000,
+            endDate: 1726099200000,
             wasStarted: false
           }
         ]
@@ -66,18 +66,18 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
         carryOverDays: 4,
         claims: [
           {
-            startDate: '2024-02-05',
-            endDate: '2024-02-07',
+            startDate: 1707091200000,
+            endDate: 1707264000000,
             wasStarted: true
           },
           {
-            startDate: '2024-05-19',
-            endDate: '2024-05-23',
+            startDate: 1716076800000,
+            endDate: 1716422400000,
             wasStarted: true
           },
           {
-            startDate: '2024-11-03',
-            endDate: '2024-11-08',
+            startDate: 1730592000000,
+            endDate: 1731024000000,
             wasStarted: false
           }
         ]
@@ -107,8 +107,8 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
         carryOverDays: 3,
         claims: [
           {
-            startDate: '2024-03-10',
-            endDate: '2024-03-14',
+            startDate: 1710028800000,
+            endDate: 1710374400000,
             wasStarted: true
           }
         ]
@@ -138,13 +138,13 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
         carryOverDays: 7,
         claims: [
           {
-            startDate: '2024-09-15',
-            endDate: '2024-09-20',
+            startDate: 1726358400000,
+            endDate: 1726790400000,
             wasStarted: false
           },
           {
-            startDate: '2024-12-01',
-            endDate: '2024-12-03',
+            startDate: 1733011200000,
+            endDate: 1733184000000,
             wasStarted: false
           }
         ]

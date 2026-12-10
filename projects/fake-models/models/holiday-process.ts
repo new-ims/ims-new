@@ -2,8 +2,8 @@ import  { Model } from '@common/models';
 
 
 export interface HolidayClaim {
-    readonly startDate: string;
-    readonly endDate: string;
+    readonly startDate: number;
+    readonly endDate: number;
     readonly wasStarted: boolean;
 }
 
