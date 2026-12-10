@@ -1,10 +1,10 @@
 import { LogicFn, SchemaPathTree, validate } from "@angular/forms/signals";
 
-export function identityNumberValidator(path: SchemaPathTree<number>,  isToCheck: boolean | LogicFn<number, boolean> = true) {
+export function identityNumberValidator(path: SchemaPathTree<number>,  isToValidate: boolean | LogicFn<number, boolean> = true) {
     validate(path, ctx => {
         const identityNumber = ctx.value();
-        const shouldCheck = typeof isToCheck === "boolean" ? isToCheck : isToCheck(ctx);
-        if (!isToCheck || !shouldCheck) return null;
+        const shouldValidate = typeof isToValidate === "boolean" ? isToValidate : isToValidate(ctx);
+        if (!shouldValidate) return null;
         const digits = identityNumber.toString()
         if (digits.length > 9) {
             return {
