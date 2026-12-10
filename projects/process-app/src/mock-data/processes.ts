@@ -5,6 +5,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     processType: 'holiday',
     '@class': 'HolidayProcess',
     processKey: 'ho000001',
+    creationDate: 1704067200000,
     vacationType: 'leisure',
     taskName: 'CLERK',
     stepName: 'SCHEDULE',
@@ -18,6 +19,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     },
     isInThePast: false,
     wasEntered: false, 
+    injuryTypes: [],
     policies: [
       {
         maxDays: 20,
@@ -88,6 +90,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     processType: 'holiday',
     '@class': 'HolidayProcess',
     processKey: 'ho000002',
+    creationDate: 1709251200000,
     vacationType: 'adventure',
     taskName: 'CANCELED',
     stepName: 'APPROVAL_AUTHORITY',
@@ -101,6 +104,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     },
     isInThePast: false,
     wasEntered: false,
+    injuryTypes: [],
     policies: [
       {
         maxDays: 15,
@@ -119,6 +123,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     processType: 'holiday',
     '@class': 'HolidayProcess',
     processKey: 'ho000003',
+    creationDate: 1725926400000,
     vacationType: 'business',
     taskName: 'APPROVAL',
     stepName: 'APPROVAL_AUTHORITY',
@@ -132,6 +137,7 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
     insuredVerified: false, 
     isInThePast: false,
     wasEntered: false,
+    injuryTypes: [],
     policies: [
       {
         maxDays: 25,

@@ -1,7 +1,8 @@
 import { Component, signal } from '@angular/core';
-import { form, FormField, FormRoot } from '@angular/forms/signals';
+import { applyEach, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
 import { MOCK_PROCESSES } from '../../../../../mock-data/processes';
 import { identityNumberValidator } from '@infra';
+import { FakeModels } from '@fake-models';
 
 
 
@@ -12,8 +13,11 @@ import { identityNumberValidator } from '@infra';
   styleUrl: './holiday-request.scss',
 })
 export class HolidayRequest {
-    readonly data = signal(MOCK_PROCESSES[0])
+  readonly data = signal(MOCK_PROCESSES[0] as FakeModels.HolidayProcess)
   readonly processForm = form(this.data, path => {
-    identityNumberValidator(path.insured.identity);
+    identityNumberValidator(path.insured.identity),
+    required(path.creationDate, {message: 'Creation Date is required'}),
+    min(path.creationDate, 1796860800000 , {message: 'Creation Date needs to be differenf than todays date'}),
+    minLength(path.injuryTypes, 1, {message: 'injury Types is required'})
   })
 }

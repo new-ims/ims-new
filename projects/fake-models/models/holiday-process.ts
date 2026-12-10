@@ -18,6 +18,8 @@ export interface HolidayProcessBase<T extends string> extends Model.BaseProcess<
     readonly isInThePast: boolean;
     readonly wasEntered: boolean;
     readonly policies: HolidayPolicy[];
+    readonly creationDate: number;
+    readonly injuryTypes: string[];
 }
 
 export interface HolidayProcess extends HolidayProcessBase<'holiday'> {

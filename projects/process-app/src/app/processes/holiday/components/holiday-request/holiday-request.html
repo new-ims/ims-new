@@ -1,9 +1,35 @@
 <p>holiday-request works!</p>
 <form class="form" [formRoot]="processForm">
-    <input type="number" [formField]="processForm.insured.identity"/>
-     @if (processForm.insured.identity().touched() && processForm.insured.identity().invalid()) {
-        @for (err of processForm.insured.identity().errors(); track err.kind) {
-        <div class="error">{{ err.message }}</div>
+
+    <div>
+        <label for="">identity</label>
+        <input type="number" [formField]="processForm.insured.identity"/>
+        @if (processForm.insured.identity().touched() && processForm.insured.identity().invalid()) {
+            @for (err of processForm.insured.identity().errors(); track err.kind) {
+            <div class="error">{{ err.message }}</div>
+            }
         }
-    }
+    </div>
+
+    <div>
+        <label for="">creation Date</label>
+        <input type="number" [formField]="processForm.creationDate"/>
+        @if (processForm.creationDate().touched() && processForm.creationDate().invalid()) {
+            @for (err of processForm.creationDate().errors(); track err.kind) {
+            <div class="error">{{ err.message }}</div>
+            }
+        }
+    </div>
+
+        <div>
+        <label for="">injury Types</label>
+
+        @if (processForm.injuryTypes().invalid()) {
+            @for (err of processForm.injuryTypes().errors(); track err.kind) {
+            <div class="error">{{ err.message }}</div>
+            }
+        }
+    </div>
+
+
 </form>
