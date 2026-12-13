@@ -19,17 +19,25 @@ export const BANK_ACCOUNT_ERROR_KINDS = {
   requestFailed: 'bankAccountRequestFailed',
 } as const;
 
-export interface BankAccountNumberPaths {
-  readonly bankId: SchemaPath<number | null>;
-  readonly branchId: SchemaPath<number | null>;
+export interface BankAccountOutput {
+  readonly existingAccount: boolean;
+  readonly failed: boolean;
+  readonly messages: Message[];
+  readonly resultDesc: string;
 }
 
-export interface BankAccountNumberOptions<TPathKind extends PathKind> {
-  readonly when?: LogicFn<string, boolean, TPathKind>;
+export interface Message {
+  readonly message: string;
 }
 
-export function validateAccount(params: Model.BankAccount) {
-
+export function validateAccount(params: Model.BankAccount): Promise<BankAccountOutput> {
+    const bankAccountOutput = {
+      existingAccount: true, 
+      failed: false, 
+      messages: [{message: ''}],
+      resultDesc: ''
+    }
+    return Promise.resolve(bankAccountOutput);
 }
 
 export function validateBankAccountNumber(
@@ -37,9 +45,9 @@ export function validateBankAccountNumber(
   isToValidate: boolean | LogicFn<Model.BankAccount, boolean> = true,
 ) {
 //   const api = inject(ApiService);
-    const shouldValidate = typeof isToValidate === "boolean" ? isToValidate : isToValidate(ctx);
-
+    
   validate(accountPath, (ctx) => {
+    const shouldValidate = typeof isToValidate === "boolean" ? isToValidate : isToValidate(ctx);
     if (!shouldValidate) return null;
     const bankAccount = ctx.value();
 
@@ -49,28 +57,28 @@ export function validateBankAccountNumber(
     return null;
   });
 
-//   validateAsync(accountPath, {
-//     debounce: ASYNC_DEBOUNCE_MS,
-//     // when: options?.when,
-//     params: (ctx): Model.BankAccount | undefined => {
-//       const bankAccount = ctx.value();
-//       const bank = bankAccount.bank;
-//       const branch = bankAccount.branch;
-//       if (!bankAccount || !bank || !branch) return undefined;
-//       return { bank, branch, accountNumber: bankAccount.accountNumber };
-//     },
-//     factory: (params) =>
-//       resource({
-//         params,
-//         loader: ({ params: payload }) => validateAccount(payload),
-//       }),
-//     onSuccess: (result) => {
-//       if (result.failed) {
-//         const message = result.messages?.length > 0 ? result.messages.map((m) => m.message).join(', ') : result.resultDesc;
-//         return { kind: BANK_ACCOUNT_ERROR_KINDS.failed, message };
-//       }
-//       return result.existingAccount ? null : { kind: BANK_ACCOUNT_ERROR_KINDS.notFound };
-//     },
-//     onError: () => ({ kind: BANK_ACCOUNT_ERROR_KINDS.requestFailed }),
-//   });
+  validateAsync(accountPath, {
+    debounce: ASYNC_DEBOUNCE_MS,
+    when: typeof isToValidate === 'boolean' ? () => isToValidate : isToValidate,
+    params: (ctx): Model.BankAccount | undefined => {
+      const bankAccount = ctx.value();
+      const bank = bankAccount.bank;
+      const branch = bankAccount.branch;
+      if (!bankAccount || !bank || !branch) return undefined;
+      return { bank, branch, accountNumber: bankAccount.accountNumber };
+    },
+    factory: (params) =>
+      resource({
+        params,
+        loader: ({ params: payload }) => validateAccount(payload),
+      }),
+    onSuccess: (result) => {
+      if (result.failed) {
+        const message = result.messages?.length > 0 ? result.messages.map((m) => m.message).join(', ') : result.resultDesc;
+        return { kind: BANK_ACCOUNT_ERROR_KINDS.failed, message };
+      }
+      return result.existingAccount ? null : { kind: BANK_ACCOUNT_ERROR_KINDS.notFound };
+    },
+    onError: () => ({ kind: BANK_ACCOUNT_ERROR_KINDS.requestFailed }),
+  });
 }
