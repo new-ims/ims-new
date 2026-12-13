@@ -1,7 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { applyEach, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
 import { MOCK_PROCESSES } from '../../../../../mock-data/processes';
-import { identityNumberValidator, validateGreaterThanZero, validateMaxCurrency, validateNotZero } from '@infra';
+import {
+  identityNumberValidator,
+  validateDateRange,
+  validateGreaterThanZero,
+  validateMaxCurrency,
+  validateNotZero,
+} from '@infra';
 import { FakeModels } from '@fake-models';
 
 
@@ -22,6 +28,13 @@ export class HolidayRequest {
     applyEach(path.policies, policyPath => {
       validateNotZero(policyPath.carryOverDays)
       applyEach(policyPath.claims, claimPath => {
+        validateDateRange(
+          claimPath,
+          {
+            startKey: 'startDate',
+            endKey: 'endDate',
+          }
+        )
         validateMaxCurrency(
           claimPath.holidayBalance,
           ctx => ctx.valueOf(claimPath.maxHolidayBudget),

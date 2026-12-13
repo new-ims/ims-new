@@ -4,3 +4,4 @@ export * from './bank-account-number.validator';
 export * from './max-currency.validator';
 export * from './greater-than-zero.validator';
 export * from './not-zero.validator';
+export * from './date-range.validator';

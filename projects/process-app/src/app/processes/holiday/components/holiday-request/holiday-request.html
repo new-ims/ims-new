@@ -54,6 +54,22 @@
                         <div class="error">{{ err.message }}</div>
                         }
                     }
+
+                    <label for="">start Date</label>
+                    <input type="date" [formField]="claim.startDate"/>
+                    @if (claim.startDate().invalid()) {
+                        @for (err of claim.startDate().errors(); track err.kind) {
+                        <div class="error">{{ err.message }}</div>
+                        }
+                    }
+
+                    <label for="">end Date</label>
+                    <input type="date" [formField]="claim.endDate"/>
+                    @if (claim.endDate().invalid()) {
+                        @for (err of claim.endDate().errors(); track err.kind) {
+                        <div class="error">{{ err.message }}</div>
+                        }
+                    }
                 </div>
             }
         }
