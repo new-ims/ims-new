@@ -35,6 +35,15 @@
     <div>
         @for (policy of processForm.policies; track $index) {
             <legend>policy #{{ $index + 1 }}</legend>
+
+            <label for="">carry Over Days</label>
+            <input type="number" [formField]="policy.carryOverDays"/>
+            @if (policy.carryOverDays().touched() && policy.carryOverDays().invalid()) {
+                @for (err of policy.carryOverDays().errors(); track err.kind) {
+                <div class="error">{{ err.message }}</div>
+                }
+            }
+
             @for (claim of policy.claims; track $index) {
                 <legend>claim #{{ $index + 1 }}</legend>
                 <div>
