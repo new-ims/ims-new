@@ -13,13 +13,17 @@ function isWithinMaxCurrency(value: number, max: number): boolean {
   return maxCurrencyValue >= 0 ? value <= maxCurrencyValue : value >= maxCurrencyValue && value <= 0;
 }
 
-export function validateMaxCurrency(path: SchemaPath<number | null>, max: number | LogicFn<number | null, number>): void {
+export function validateMaxCurrency(
+  path: SchemaPath<number | null>,
+  max: number | LogicFn<number | null, number>,
+  message: string = 'max Currency invalid',
+): void {
   validate(path, (ctx) => {
     const value = ctx.value();
     const maxValue = typeof max === 'number' ? max : max(ctx);
     if (value === null || max === null || max === undefined) return null;
     if (isWithinMaxCurrency(value, maxValue)) return null;
-    const error = { kind: 'maxCurrency', message: 'invalid Max Currency' };
+    const error = { kind: 'maxCurrency', message };
     return error;
   });
 }

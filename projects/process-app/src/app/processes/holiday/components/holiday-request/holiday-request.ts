@@ -21,7 +21,11 @@ export class HolidayRequest {
     minLength(path.injuryTypes, 1, {message: 'injury Types is required'}),
     applyEach(path.policies, policyPath => {
       applyEach(policyPath.claims, claimPath => {
-        validateMaxCurrency(claimPath.holidayBalance, ctx => ctx.valueOf(claimPath.maxHolidayBudget))
+        validateMaxCurrency(
+          claimPath.holidayBalance,
+          ctx => ctx.valueOf(claimPath.maxHolidayBudget),
+          'Holiday balance cannot exceed the maximum budget.',
+        )
       })
     })
   })
