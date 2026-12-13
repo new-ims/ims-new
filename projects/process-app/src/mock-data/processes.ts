@@ -28,17 +28,23 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
           {
             startDate: 1717200000000,
             endDate: 1717977600000,
-            wasStarted: true
+            wasStarted: true,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           }, 
           {
             startDate: 1719792000000,
             endDate: 1720137600000,
-            wasStarted: false
+            wasStarted: false,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           },
           {
             startDate: 1723420800000,
             endDate: 1723766400000,
-            wasStarted: false
+            wasStarted: false,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           }
         ]
       },
@@ -49,17 +55,23 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
           {
             startDate: 1705190400000,
             endDate: 1705536000000,
-            wasStarted: true
+            wasStarted: true,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           },
           {
             startDate: 1713657600000,
             endDate: 1714003200000,
-            wasStarted: true
+            wasStarted: true,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           },
           {
             startDate: 1725753600000,
             endDate: 1726099200000,
-            wasStarted: false
+            wasStarted: false,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           }
         ]
       },
@@ -70,17 +82,23 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
           {
             startDate: 1707091200000,
             endDate: 1707264000000,
-            wasStarted: true
+            wasStarted: true,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           },
           {
             startDate: 1716076800000,
             endDate: 1716422400000,
-            wasStarted: true
+            wasStarted: true,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           },
           {
             startDate: 1730592000000,
             endDate: 1731024000000,
-            wasStarted: false
+            wasStarted: false,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           }
         ]
       }
@@ -113,7 +131,9 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
           {
             startDate: 1710028800000,
             endDate: 1710374400000,
-            wasStarted: true
+            wasStarted: true,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           }
         ]
       }
@@ -146,12 +166,16 @@ export const MOCK_PROCESSES: FakeModels.FakeMapper[] = [
           {
             startDate: 1726358400000,
             endDate: 1726790400000,
-            wasStarted: false
+            wasStarted: false,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           },
           {
             startDate: 1733011200000,
             endDate: 1733184000000,
-            wasStarted: false
+            wasStarted: false,
+            holidayBalance: 10,
+            maxHolidayBudget: 6000
           }
         ]
       }

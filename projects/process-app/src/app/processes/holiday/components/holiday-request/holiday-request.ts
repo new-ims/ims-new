@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { applyEach, form, FormField, FormRoot, min, minLength, required } from '@angular/forms/signals';
 import { MOCK_PROCESSES } from '../../../../../mock-data/processes';
-import { identityNumberValidator } from '@infra';
+import { identityNumberValidator, validateMaxCurrency } from '@infra';
 import { FakeModels } from '@fake-models';
 
 
@@ -18,6 +18,11 @@ export class HolidayRequest {
     identityNumberValidator(path.insured.identity),
     required(path.creationDate, {message: 'Creation Date is required'}),
     min(path.creationDate, 1796860800000 , {message: 'Creation Date needs to be differenf than todays date'}),
-    minLength(path.injuryTypes, 1, {message: 'injury Types is required'})
+    minLength(path.injuryTypes, 1, {message: 'injury Types is required'}),
+    applyEach(path.policies, policyPath => {
+      applyEach(policyPath.claims, claimPath => {
+        validateMaxCurrency(claimPath.holidayBalance, ctx => ctx.valueOf(claimPath.maxHolidayBudget))
+      })
+    })
   })
 }

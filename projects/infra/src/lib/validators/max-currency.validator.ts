@@ -1,15 +1,6 @@
-import { LogicFn, SchemaPath, ValidationError, validate } from '@angular/forms/signals';
+import { LogicFn, SchemaPath, validate } from '@angular/forms/signals';
 
 const CURRENCY_DECIMALS = 2;
-
-export const MAX_CURRENCY_ERROR_KIND = 'maxCurrency';
-
-export interface MaxCurrencyError extends ValidationError {
-  readonly kind: typeof MAX_CURRENCY_ERROR_KIND;
-  readonly max: number;
-}
-
-export type MaxCurrencyLimit = number | null | undefined | LogicFn<number | null, number | null | undefined>;
 
 function preciseRound(num: number, decimals: number): number {
   const sign = num >= 0 ? 1 : -1;
@@ -22,13 +13,13 @@ function isWithinMaxCurrency(value: number, max: number): boolean {
   return maxCurrencyValue >= 0 ? value <= maxCurrencyValue : value >= maxCurrencyValue && value <= 0;
 }
 
-export function validateMaxCurrency(path: SchemaPath<number | null>, max: MaxCurrencyLimit): void {
+export function validateMaxCurrency(path: SchemaPath<number | null>, max: number | LogicFn<number | null, number>): void {
   validate(path, (ctx) => {
     const value = ctx.value();
-    const limit = typeof max === 'function' ? max(ctx) : max;
-    if (value === null || limit === null || limit === undefined) return null;
-    if (isWithinMaxCurrency(value, limit)) return null;
-    const error: MaxCurrencyError = { kind: MAX_CURRENCY_ERROR_KIND, max: limit };
+    const maxValue = typeof max === 'number' ? max : max(ctx);
+    if (value === null || max === null || max === undefined) return null;
+    if (isWithinMaxCurrency(value, maxValue)) return null;
+    const error = { kind: 'maxCurrency', message: 'invalid Max Currency' };
     return error;
   });
 }

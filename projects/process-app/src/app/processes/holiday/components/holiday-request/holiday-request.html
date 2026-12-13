@@ -32,4 +32,23 @@
     </div>
 
 
+    <div>
+        @for (policy of processForm.policies; track $index) {
+            <legend>policy #{{ $index + 1 }}</legend>
+            @for (claim of policy.claims; track $index) {
+                <legend>claim #{{ $index + 1 }}</legend>
+                <div>
+                    <label for="">holiday Balance</label>
+                    <input type="number" [formField]="claim.holidayBalance" />
+                    @if (claim.holidayBalance().invalid()) {
+                        @for (err of claim.holidayBalance().errors(); track err.kind) {
+                        <div class="error">{{ err.message }}</div>
+                        }
+                    }
+                </div>
+            }
+        }
+    </div>
+
+
 </form>

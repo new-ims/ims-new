@@ -5,6 +5,8 @@ export interface HolidayClaim {
     readonly startDate: number;
     readonly endDate: number;
     readonly wasStarted: boolean;
+    readonly holidayBalance: number;
+    readonly maxHolidayBudget: number;
 }
 
 export interface HolidayPolicy {
