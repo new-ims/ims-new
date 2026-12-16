@@ -91,12 +91,12 @@ export function updateIf<T>(
         : (elseUpdater ? applyObjectUpdater(item, elseUpdater) : item);
 }
 
-export function updateMany<T>(array: T[], maybeUpdater: Maybe<ArrayUpdater<T>>): T[] {
+export function updateMany<T>(array: readonly T[], maybeUpdater: Maybe<ArrayUpdater<T>>): T[] {
     return array.map((item, index) => applyArrayUpdater(item, index, maybeUpdater));
 }
 
 export function updateManyIf<T>(
-    array: T[], predicate: Maybe<ArrayPredicate<T>>, 
+    array: readonly T[], predicate: Maybe<ArrayPredicate<T>>, 
     updater: Maybe<ArrayUpdater<T>>,
     elseUpdater?: Maybe<ArrayUpdater<T>>
 ): T[] {
@@ -105,7 +105,7 @@ export function updateManyIf<T>(
         : (elseUpdater ? applyArrayUpdater(item, index, elseUpdater) : item));
 }
 
-export function updateAt<T>(array: T[], index: number, updater: Maybe<ArrayUpdater<T>>): T[] {
+export function updateAt<T>(array: readonly T[], index: number, updater: Maybe<ArrayUpdater<T>>): T[] {
     return updateManyIf(array, (_, i) => i === index, updater);
 }
 

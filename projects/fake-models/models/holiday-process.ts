@@ -12,16 +12,16 @@ export interface HolidayClaim {
 export interface HolidayPolicy {
     readonly maxDays: number;
     readonly carryOverDays: number;
-    readonly claims: HolidayClaim[];
+    readonly claims: readonly HolidayClaim[];
 }
 
 export interface HolidayProcessBase<T extends string> extends Model.BaseProcess<T> {
     readonly vacationType: 'leisure' | 'adventure' | 'cultural' | 'business';
     readonly isInThePast: boolean;
     readonly wasEntered: boolean;
-    readonly policies: HolidayPolicy[];
+    readonly policies: readonly HolidayPolicy[];
     readonly creationDate: number;
-    readonly injuryTypes: string[];
+    readonly injuryTypes: readonly string[];
 }
 
 export interface HolidayProcess extends HolidayProcessBase<'holiday'> {
