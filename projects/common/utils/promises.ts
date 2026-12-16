@@ -1,6 +1,9 @@
-export function delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-}
+export const Promises = {
+    delay(ms: number, description: string): Promise<void> {
+        console.log(`Delay: ${description}`);
+        return new Promise(resolve => setTimeout(resolve, ms));
+    },
+};
 
 export type MaybePromise<T> = T | Promise<T>;
 export type MaybePromiseVoid = void | Promise<void>;

@@ -1,6 +1,6 @@
 import { Service } from '@angular/core';
 import { FakeModels } from '@fake-models';
-import { delay } from '@common/utils';
+import { Promises } from '@common/utils';
 import { MOCK_PROCESSES } from '../../mock-data/processes';
 import type { InfraAdapterBase } from '@infra';
 import { Adapter } from '@common/adapter';
@@ -8,7 +8,7 @@ import { Adapter } from '@common/adapter';
 @Service()
 export class InfraAdapterService implements InfraAdapterBase<FakeModels.FakeMapper> {
   async login(input: Adapter.LoginInput): Promise<Adapter.LoginOutput<FakeModels.FakeMapper>> {
-    await delay(1000); // Simulate network delay
+    await Promises.delay(200, 'Simulating login network delay');
     const processes = MOCK_PROCESSES;
     const key = input.params['key'];
     const process = processes.find((p) => p.processKey.includes(key)) ?? processes[0];
@@ -35,7 +35,7 @@ export class InfraAdapterService implements InfraAdapterBase<FakeModels.FakeMapp
       throw new Error(`Process not found for type: ${input.processType} and key: ${input.processKey}`);
     }
 
-    await delay(1000); // Simulate network delay
+    await Promises.delay(200, 'Simulating get process network delay');
     return {
       process,
     };

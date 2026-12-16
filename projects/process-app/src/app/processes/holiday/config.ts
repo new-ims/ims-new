@@ -4,7 +4,7 @@ import { isRemoteUser } from '../../services/common-predicates';
 import { FakeService } from '../../services/fake.service';
 import { inject } from '@angular/core';
 import { FakeModels } from '@fake-models';
-import { updateMany, updateManyIf } from '@common/utils';
+import { Promises, updateMany, updateManyIf } from '@common/utils';
 import { onEnterHolidayStep } from './services/entires';
 import { HolidayRequest } from './components/holiday-request/holiday-request';
 
@@ -12,7 +12,7 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
   processName: processType === 'holiday' ? 'Holiday Process' : 'Holiday Continuation Process',
   verifyInsured: true,
   onEnter: async (process) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await Promises.delay(200, `Entering ${processType} process`);
     return {
       ...process,
       wasEntered: true,
@@ -53,9 +53,8 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
       ],
       requiredLookups: ['days', { key: 'culturalActivities', timing: 'afterEnter' }],
       onEnter: async (process) => {
-        const days = getLookup(holidayConfig, 'days')();
-        console.log('Days:', days);
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        getLookup(holidayConfig, 'days')();
+        await Promises.delay(200, `Entering ${processType} schedule step`);
 
         let res = {
           ...process,
