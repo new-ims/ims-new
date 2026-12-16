@@ -1,5 +1,8 @@
 import  { Model } from '@common/models';
 
+export type VacationType = 'leisure' | 'adventure' | 'cultural' | 'business';
+export type AccommodationType = 'hotel' | 'apartment' | 'camping' | 'other';
+export type TransportType = 'flight' | 'train' | 'car' | 'other';
 
 export interface HolidayClaim {
     readonly startDate: number;
@@ -16,7 +19,14 @@ export interface HolidayPolicy {
 }
 
 export interface HolidayProcessBase<T extends string> extends Model.BaseProcess<T> {
-    readonly vacationType: 'leisure' | 'adventure' | 'cultural' | 'business';
+    readonly vacationType: VacationType;
+    readonly destination: string;
+    readonly accommodationType: AccommodationType;
+    readonly transportType: TransportType;
+    readonly bookingDeadline: number | null;
+    readonly estimatedBudget: number;
+    readonly datesFlexible: boolean;
+    readonly additionalNotes: string;
     readonly isInThePast: boolean;
     readonly wasEntered: boolean;
     readonly policies: readonly HolidayPolicy[];
