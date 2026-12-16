@@ -1,6 +1,7 @@
 import { Service } from "@angular/core";
 import { FakeModels } from "@fake-models";
 import { Promises } from '@common/utils';
+import { ACCOMMODATION_TYPES, TRANSPORT_TYPES } from '../../mock-data/holiday-lookups';
 
 @Service()
 export class FakeService {
@@ -25,5 +26,15 @@ export class FakeService {
     async getCulturalActivities(process: FakeModels.AnyHolidayProcess) {
         await Promises.delay(200, 'Fetching cultural activities...');
         return ['Museum', 'Theater', 'Concert', 'Exhibition'];
+    }
+
+    async getAccommodationTypes() {
+        await Promises.delay(200, 'Fetching accommodation types...');
+        return ACCOMMODATION_TYPES;
+    }
+
+    async getTransportTypes() {
+        await Promises.delay(200, 'Fetching transport types...');
+        return TRANSPORT_TYPES;
     }
 }

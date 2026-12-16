@@ -17,6 +17,10 @@ requiredLookups: ['lookup1', 'lookup2'];
 
 By default, the lookups are loaded before the enter step method runs.
 
+For example, the holiday request step requires `accommodationTypes` and
+`transportTypes`. Both return lists of `Model.CodeValue` entries, with a numeric
+`code` and a display `value`; the corresponding process fields can also be `null`.
+
 ### Load a lookup after the enter step method
 
 Sometimes, a lookup depends on data that is created during the enter step method. In this case, set its timing to `afterEnter`:

@@ -31,6 +31,14 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
       default: [],
       getter: (process) => inject(FakeService).getCulturalActivities(process),
     },
+    accommodationTypes: {
+      default: [],
+      getter: () => inject(FakeService).getAccommodationTypes(),
+    },
+    transportTypes: {
+      default: [],
+      getter: () => inject(FakeService).getTransportTypes(),
+    },
   },
   steps: [
     {
@@ -41,7 +49,7 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
         process.vacationType !== 'business',
         'vacation type must not be business',
       ],
-      requiredLookups: ['days'],
+      requiredLookups: ['days', 'accommodationTypes', 'transportTypes'],
 
     },
     {
