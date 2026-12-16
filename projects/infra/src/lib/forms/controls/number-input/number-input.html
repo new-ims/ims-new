@@ -1,0 +1,3 @@
+<input #control type="number" [value]="rawValue().text" [step]="step()" [disabled]="disabled()"
+  [readOnly]="readonly()" [required]="required()" [name]="name()" [attr.aria-invalid]="invalid()"
+  [attr.min]="min()" [attr.max]="max()" (input)="setNumber(control)" (blur)="touch.emit()" />

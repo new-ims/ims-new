@@ -1,0 +1,14 @@
+<select #control [disabled]="disabled() || readonly()" [required]="required()" [name]="name()"
+  [attr.aria-invalid]="invalid()" (change)="selectValue(control.value)" (blur)="touch.emit()">
+  @if (emptyLabel() !== null) {
+    <option value="" [selected]="value() === null">{{ emptyLabel() }}</option>
+  } @else if (value() === null) {
+    <option value="" selected disabled hidden></option>
+  }
+  @if (unlistedValue(); as current) {
+    <option value="unlisted" selected disabled>{{ displayValue(current) }}</option>
+  }
+  @for (option of options(); track $index) {
+    <option [value]="$index" [selected]="isSelected(option.value)">{{ option.label }}</option>
+  }
+</select>

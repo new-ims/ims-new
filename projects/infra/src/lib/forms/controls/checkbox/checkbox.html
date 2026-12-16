@@ -1,0 +1,3 @@
+<input #control type="checkbox" [checked]="checked()" [disabled]="disabled() || readonly()"
+  [required]="required()" [name]="name()" [attr.aria-invalid]="invalid()"
+  (change)="checked.set(control.checked)" (blur)="touch.emit()" />

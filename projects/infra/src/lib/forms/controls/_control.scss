@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+input:not([type="checkbox"]), select, textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}

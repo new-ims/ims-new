@@ -1,0 +1,3 @@
+<textarea #control [rows]="rows()" [value]="value()" [disabled]="disabled()" [readOnly]="readonly()"
+  [required]="required()" [name]="name()" [attr.aria-invalid]="invalid()"
+  (input)="value.set(control.value)" (blur)="touch.emit()"></textarea>

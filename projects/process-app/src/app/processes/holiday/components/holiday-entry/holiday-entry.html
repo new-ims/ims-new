@@ -1,1 +1,44 @@
-<p>holiday-entry works!</p>
+<form [formRoot]="processForm" class="holiday-form" dir="rtl">
+  <h2>פרטי החופשה</h2>
+  <div class="fields">
+    <label>
+      סוג חופשה
+      <ims-select [formField]="processForm.vacationType" [options]="vacationTypes()" />
+    </label>
+
+    <label>
+      יעד
+      <ims-text-input [formField]="processForm.destination" />
+    </label>
+
+    <label>
+      סוג לינה
+      <ims-select [formField]="processForm.accommodationType" [options]="accommodationOptions()" emptyLabel="בחרו אפשרות" />
+    </label>
+
+    <label>
+      אמצעי תחבורה
+      <ims-select [formField]="processForm.transportType" [options]="transportOptions()" emptyLabel="בחרו אפשרות" />
+    </label>
+
+    <label>
+      מועד אחרון להזמנה
+      <ims-date-input [formField]="processForm.bookingDeadline" />
+    </label>
+
+    <label>
+      תקציב משוער
+      <ims-number-input [formField]="processForm.estimatedBudget" />
+    </label>
+
+    <label class="checkbox">
+      <ims-checkbox [formField]="processForm.datesFlexible" />
+      תאריכים גמישים
+    </label>
+
+    <label class="notes">
+      הערות נוספות
+      <ims-text-area [formField]="processForm.additionalNotes" />
+    </label>
+  </div>
+</form>

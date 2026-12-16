@@ -19,6 +19,22 @@
 6. single auto complete
 7. multi auto complete
 
+## Shared Signal Forms controls
+
+The infra forms package exports `TextInput`, `TextArea`, `NumberInput`, `DateInput`,
+`Checkbox`, and `Select`. Bind them with `[formField]` and wrap them in a label:
+
+```html
+<label>
+  יעד
+  <ims-text-input [formField]="processForm.destination" />
+</label>
+```
+
+`Select` accepts options with `value` and `label` properties. Values can be strings
+or `Model.CodeValue` objects; set `emptyLabel` to allow a null selection. The
+number and date controls use `number | null`, with empty input represented by
+`null`. Dates are stored as UTC timestamps.
 
 # Logical Aspects
 We have certain situations that are currently handled by subscribing to value changes. we divide them into the following categories:

@@ -24,7 +24,7 @@ export interface HolidayProcessBase<T extends string> extends Model.BaseProcess<
     readonly accommodationType: AccommodationType | null;
     readonly transportType: TransportType | null;
     readonly bookingDeadline: number | null;
-    readonly estimatedBudget: number;
+    readonly estimatedBudget: number | null;
     readonly datesFlexible: boolean;
     readonly additionalNotes: string;
     readonly isInThePast: boolean;

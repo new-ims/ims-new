@@ -1,0 +1,3 @@
+<input #control type="date" [value]="rawValue().text" [disabled]="disabled()" [readOnly]="readonly()"
+  [required]="required()" [name]="name()" [attr.aria-invalid]="invalid()"
+  (input)="setDate(control)" (blur)="touch.emit()" />
