@@ -42,6 +42,12 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
   },
   steps: [
     {
+      name: 'ENTER',
+      label: 'כניסה',
+      requiredLookups: ['accommodationTypes', 'transportTypes'], 
+      overrideIsEnabled: _ => [true, 'Enter step is always enabled'],
+    },
+    {
       name: 'REQUEST',
       label: 'טופס בקשה',
       component: HolidayRequest,
@@ -49,7 +55,7 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
         process.vacationType !== 'business',
         'vacation type must not be business',
       ],
-      requiredLookups: ['days', 'accommodationTypes', 'transportTypes'],
+      requiredLookups: ['days'],
 
     },
     {

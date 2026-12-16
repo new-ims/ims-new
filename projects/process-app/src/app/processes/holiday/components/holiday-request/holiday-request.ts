@@ -4,7 +4,6 @@ import { MOCK_PROCESSES } from '../../../../../mock-data/processes';
 import {
   identityNumberValidator,
   validateDateRange,
-  validateGreaterThanZero,
   validateMaxCurrency,
   validateMaxTotal,
   validateNotZero,
