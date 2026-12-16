@@ -1,4 +1,6 @@
 import { Component } from '@angular/core';
+import { FakeModels } from '@fake-models';
+import { imsForm } from '@infra';
 
 @Component({
   selector: 'app-holiday-entry',
@@ -6,4 +8,6 @@ import { Component } from '@angular/core';
   templateUrl: './holiday-entry.html',
   styleUrl: './holiday-entry.scss',
 })
-export class HolidayEntry {}
+export class HolidayEntry {
+  readonly processForm = imsForm<FakeModels.AnyHolidayProcess>();
+}

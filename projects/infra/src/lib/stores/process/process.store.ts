@@ -119,6 +119,9 @@ export const ProcessStore = signalStore(
     resetProcess: (process: Model.BaseProcess) => {
       updateState(store, '[Process] Reset Process', { process });
     },
+    updateProcess: (process: Model.BaseProcess) => {
+      updateState(store, '[Process] Update Process', { process });
+    },
     enableAllSteps: () => {
       updateState(store, '[Process] Enable All Steps', { overrides: 'enable' });
     },
@@ -154,5 +157,6 @@ export type KnownProcessStore<P extends Model.BaseProcess> = Override<
   {
     process: DeepSignal<P>;
     resetProcess: (process: P) => void;
+    updateProcess: (process: P) => void;
   }
 >;
