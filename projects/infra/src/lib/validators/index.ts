@@ -5,3 +5,4 @@ export * from './max-currency.validator';
 export * from './greater-than-zero.validator';
 export * from './not-zero.validator';
 export * from './date-range.validator';
+export * from './max-total.validator';

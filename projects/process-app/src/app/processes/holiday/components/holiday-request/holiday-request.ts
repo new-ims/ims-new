@@ -6,6 +6,7 @@ import {
   validateDateRange,
   validateGreaterThanZero,
   validateMaxCurrency,
+  validateMaxTotal,
   validateNotZero,
 } from '@infra';
 import { FakeModels } from '@fake-models';
@@ -28,6 +29,12 @@ export class HolidayRequest {
     applyEach(path.policies, policyPath => {
       validateNotZero(policyPath.carryOverDays)
       applyEach(policyPath.claims, claimPath => {
+        validateMaxTotal(
+          claimPath.holidayBalance,
+          path.policies,
+          policy => policy.claims.reduce((total, claim) => total + claim.holidayBalance, 0),
+          500,
+        )
         validateDateRange(
           claimPath,
           {
