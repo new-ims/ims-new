@@ -7,6 +7,7 @@ import { FakeModels } from '@fake-models';
 import { Promises, updateMany, updateManyIf } from '@common/utils';
 import { onEnterHolidayStep } from './services/entires';
 import { HolidayRequest } from './components/holiday-request/holiday-request';
+import { HolidayEntry } from './components/holiday-entry/holiday-entry';
 
 const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processType) => ({
   processName: processType === 'holiday' ? 'Holiday Process' : 'Holiday Continuation Process',
@@ -44,6 +45,7 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
     {
       name: 'ENTER',
       label: 'כניסה',
+      component: HolidayEntry,
       requiredLookups: ['accommodationTypes', 'transportTypes'], 
       overrideIsEnabled: _ => [true, 'Enter step is always enabled'],
     },
