@@ -6,9 +6,9 @@
     <option value="" selected disabled hidden></option>
   }
   @if (unlistedValue(); as current) {
-    <option value="unlisted" selected disabled>{{ displayValue(current) }}</option>
+    <option value="unlisted" selected disabled>{{ displayValue(current.value) }}</option>
   }
-  @for (option of options(); track $index) {
-    <option [value]="$index" [selected]="isSelected(option.value)">{{ option.label }}</option>
+  @for (option of options(); track option.key) {
+    <option [value]="$index" [selected]="isSelected(option)">{{ option.label }}</option>
   }
 </select>

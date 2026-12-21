@@ -32,13 +32,10 @@ to provide a label:
 ```
 
 For checkboxes, set `[inline]="true"` to place the control beside its label.
-Define `Select` options in the field schema using `withOptions`. Each option has
-`value` and `label` properties; values can be strings or `Model.CodeValue` objects.
-`withOptions` accepts a readonly array or a reactive `LogicFn` that returns one.
-A select without an options rule defaults to an empty list.
-Set `emptyLabel` to allow a null selection. The
-number and date controls use `number | null`, with empty input represented by
-`null`. Dates are stored as UTC timestamps.
+Define options in the field schema using `withOptions` or `withLookupOptions`.
+A select without an options rule defaults to an empty list. Set `emptyLabel` to
+allow a null selection. The number and date controls use `number | null`, with
+empty input represented by `null`. Dates are stored as UTC timestamps.
 
 `imsForm<P>()` also accepts an Angular Signal Forms schema or schema function:
 
@@ -49,9 +46,49 @@ readonly processForm = imsForm<HolidayProcess>((path) => {
 });
 ```
 
-`withLookupOptions` takes a process configuration and lookup key, and uses the
-lookup reactively. The lookup must contain options with `value` and `label`
-properties compatible with the field.
+Both functions accept options with `value` and `label` properties directly.
+`withOptions` accepts a readonly array or a reactive `LogicFn` (including a
+signal); `withLookupOptions` reads the named lookup reactively.
+
+For other source shapes, supply an option mapping. Its `value` selects
+what is stored in the field, `label` provides the displayed text, and `key`
+identifies a stored value when comparing it to the options:
+
+```typescript
+withOptions(path.customer, this.customers, {
+  value: customer => customer,
+  label: customer => customer.name,
+  key: customer => customer.id,
+});
+```
+
+For a reusable mapping, `createOptionMapping` requires an explicit
+`key` and infers the item and value types from the annotated `value` callback:
+
+```typescript
+const customerOptions = createOptionMapping({
+  value: (customer: Customer) => customer,
+  label: customer => customer.name,
+  key: customer => customer.id,
+});
+```
+
+Keys must be unique strings or numbers. Strings and numbers use their value as
+the default key, while `CodeValue` objects default to their numeric code.
+Provide `key` for other object values. Selecting an option with the same key
+does not replace the field's current value.
+
+For `CodeValue` lookups, use the reusable mappings:
+
+```typescript
+// Store the whole CodeValue object.
+withLookupOptions(path.accommodationType, holidayConfig, 'accommodationTypes', codeValueOptions);
+// Store only the numeric code.
+withLookupOptions(path.accommodationCode, holidayConfig, 'accommodationTypes', codeValueCodeOptions);
+```
+
+When a stored value is no longer listed, the select keeps it and shows its
+string value, `CodeValue.value`, or key until a listed option is selected.
 
 # Logical Aspects
 We have certain situations that are currently handled by subscribing to value changes. we divide them into the following categories:

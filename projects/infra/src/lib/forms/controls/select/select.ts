@@ -1,42 +1,45 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { FORM_FIELD, FormValueControl } from '@angular/forms/signals';
-import { Model } from '@common/models';
-import { FIELD_OPTIONS, FieldOption } from '../../schema/with-options';
+import { FieldOptions, KeyedFieldOption } from '../../schema/options';
+import { FIELD_OPTIONS } from '../../schema/with-options';
 import { ControlBase } from '../control-base';
 
-export type SelectValue = string | Model.CodeValue;
-export type SelectOption<T extends SelectValue> = FieldOption<T>;
+export type { SelectValue } from '../../schema/code-value-options';
+export type SelectOption<T> = KeyedFieldOption<T>;
 
 @Component({
   selector: 'ims-select',
   templateUrl: './select.html',
   styleUrl: './select.scss',
 })
-export class Select<T extends SelectValue> extends ControlBase implements FormValueControl<T | null> {
+export class Select<T> extends ControlBase implements FormValueControl<T | null> {
   readonly #field = inject(FORM_FIELD, { self: true });
   readonly value = model<T | null>(null);
-  readonly options = computed(() => {
-    // Field metadata does not retain the field's generic value type.
-    return (this.#field.state().metadata(FIELD_OPTIONS)?.() ?? []) as readonly SelectOption<T>[];
-  });
+  // Field metadata does not retain the field's generic value type.
+  readonly #fieldOptions = computed(() =>
+    this.#field.state().metadata(FIELD_OPTIONS)?.() as FieldOptions<T> | undefined,
+  );
+  readonly options = computed(() => this.#fieldOptions()?.options ?? []);
   readonly emptyLabel = input<string | null>(null);
   readonly unlistedValue = computed(() => {
     const current = this.value();
-    return current !== null && this.options().length > 0 && !this.options().some((option) => this.isSelected(option.value))
-      ? current
-      : null;
+    const fieldOptions = this.#fieldOptions();
+    if (current === null || !fieldOptions?.options.length) return null;
+    const key = fieldOptions.key(current);
+    return fieldOptions.options.some((option) => option.key === key) ? null : { value: current };
   });
 
-  isSelected(option: T): boolean {
+  isSelected(option: SelectOption<T>): boolean {
     const current = this.value();
-    if (typeof current === 'string' || typeof option === 'string') {
-      return current === option;
-    }
-    return current !== null && current.code === option.code;
+    return current !== null && this.#fieldOptions()?.key(current) === option.key;
   }
 
   displayValue(value: T): string {
-    return typeof value === 'string' ? value : value.value;
+    if (typeof value === 'string' || typeof value === 'number') return String(value);
+    if (typeof value === 'object' && value !== null && 'value' in value && typeof value.value === 'string') {
+      return value.value;
+    }
+    return String(this.#fieldOptions()?.key(value));
   }
 
   selectValue(index: string): void {
@@ -49,6 +52,8 @@ export class Select<T extends SelectValue> extends ControlBase implements FormVa
     if (!Number.isInteger(position) || String(position) !== index || !option) {
       throw new Error(`Unknown selection: ${index}`);
     }
-    this.value.set(option.value);
+    if (!this.isSelected(option)) {
+      this.value.set(option.value);
+    }
   }
 }
