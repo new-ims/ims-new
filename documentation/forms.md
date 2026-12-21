@@ -49,6 +49,10 @@ readonly processForm = imsForm<HolidayProcess>((path) => {
 Both functions accept options with `value` and `label` properties directly.
 `withOptions` accepts a readonly array or a reactive `LogicFn` (including a
 signal); `withLookupOptions` reads the named lookup reactively.
+For cascading options, a `LogicFn` can read another field with `context.valueOf`.
+The [holiday entry example](../projects/process-app/src/app/processes/holiday/components/holiday-entry/holiday-entry.ts)
+filters activities by vacation type. Changing the type preserves an unlisted
+activity until the user chooses another one.
 
 For other source shapes, supply an option mapping. Its `value` selects
 what is stored in the field, `label` provides the displayed text, and `key`

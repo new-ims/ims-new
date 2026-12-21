@@ -5,6 +5,10 @@
       <ims-select [formField]="processForm.vacationType" />
     </ims-field-wrapper>
 
+    <ims-field-wrapper label="פעילות מועדפת">
+      <ims-select [formField]="processForm.preferredActivity" emptyLabel="בחרו אפשרות" />
+    </ims-field-wrapper>
+
     <ims-field-wrapper label="יעד">
       <ims-text-input [formField]="processForm.destination" />
     </ims-field-wrapper>

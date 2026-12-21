@@ -20,6 +20,7 @@ export interface HolidayPolicy {
 
 export interface HolidayProcessBase<T extends string> extends Model.BaseProcess<T> {
     readonly vacationType: VacationType;
+    readonly preferredActivity: Model.CodeValue | null;
     readonly destination: string;
     readonly accommodationType: AccommodationType | null;
     readonly transportType: TransportType | null;

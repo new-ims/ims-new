@@ -40,6 +40,10 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
       default: [],
       getter: () => inject(FakeService).getVacationTypes(),
     },
+    holidayActivities: {
+      default: [],
+      getter: () => inject(FakeService).getHolidayActivities(),
+    },
     transportTypes: {
       default: [],
       getter: () => inject(FakeService).getTransportTypes(),
@@ -50,7 +54,7 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
       name: 'ENTER',
       label: 'כניסה',
       component: HolidayEntry,
-      requiredLookups: ['vacationTypes', 'accommodationTypes', 'transportTypes'],
+      requiredLookups: ['vacationTypes', 'holidayActivities', 'accommodationTypes', 'transportTypes'],
       overrideIsEnabled: _ => [true, 'Enter step is always enabled'],
     },
     {
