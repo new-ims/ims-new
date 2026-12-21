@@ -45,9 +45,13 @@ number and date controls use `number | null`, with empty input represented by
 ```typescript
 readonly processForm = imsForm<HolidayProcess>((path) => {
   required(path.destination);
-  withOptions(path.vacationType, () => this.vacationTypes());
+  withLookupOptions(path.vacationType, holidayConfig, 'vacationTypes');
 });
 ```
+
+`withLookupOptions` takes a process configuration and lookup key, and uses the
+lookup reactively. The lookup must contain options with `value` and `label`
+properties compatible with the field.
 
 # Logical Aspects
 We have certain situations that are currently handled by subscribing to value changes. we divide them into the following categories:
