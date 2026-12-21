@@ -1,12 +1,12 @@
 import { Component, computed } from '@angular/core';
 import { FormField, FormRoot } from '@angular/forms/signals';
 import { FakeModels } from '@fake-models';
-import { Checkbox, DateInput, getLookup, imsForm, NumberInput, Select, TextArea, TextInput } from '@infra';
+import { Checkbox, DateInput, FieldWrapper, getLookup, imsForm, NumberInput, Select, TextArea, TextInput } from '@infra';
 import { holidayConfig } from '../../config';
 
 @Component({
   selector: 'app-holiday-entry',
-  imports: [FormRoot, FormField, Checkbox, DateInput, NumberInput, Select, TextArea, TextInput],
+  imports: [FormRoot, FormField, Checkbox, DateInput, FieldWrapper, NumberInput, Select, TextArea, TextInput],
   templateUrl: './holiday-entry.html',
   styleUrl: './holiday-entry.scss',
 })

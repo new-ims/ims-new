@@ -15,3 +15,31 @@ export function imsForm<P extends Model.BaseProcess = Model.BaseProcess>() {
 
     return processForm;
 }
+
+
+
+// 1. How to express what changed
+// 2. How to describe the changes in the result
+
+
+/*
+
+source {x: 10, y: 20}
+form changes: {x: 15, y: 20}
+
+user says: when x changes, y should be always 10 above it
+{
+    trigger: (p: Process) => p.arry.length
+    result: (p: Draft<Process>) => void
+}
+
+*/
+
+
+/*
+    1. Controls + Field Wrapper
+    2. Layouts
+    3. Schema
+    4. Writebacks
+    5. Effects
+*/

@@ -22,15 +22,16 @@
 ## Shared Signal Forms controls
 
 The infra forms package exports `TextInput`, `TextArea`, `NumberInput`, `DateInput`,
-`Checkbox`, and `Select`. Bind them with `[formField]` and wrap them in a label:
+`Checkbox`, and `Select`. Bind them with `[formField]` and use `FieldWrapper`
+to provide a label:
 
 ```html
-<label>
-  יעד
+<ims-field-wrapper label="יעד">
   <ims-text-input [formField]="processForm.destination" />
-</label>
+</ims-field-wrapper>
 ```
 
+For checkboxes, set `[inline]="true"` to place the control beside its label.
 `Select` accepts options with `value` and `label` properties. Values can be strings
 or `Model.CodeValue` objects; set `emptyLabel` to allow a null selection. The
 number and date controls use `number | null`, with empty input represented by

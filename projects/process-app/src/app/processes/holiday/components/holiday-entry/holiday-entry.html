@@ -1,44 +1,37 @@
 <form [formRoot]="processForm" class="holiday-form" dir="rtl">
   <h2>פרטי החופשה</h2>
   <div class="fields">
-    <label>
-      סוג חופשה
-      <ims-select [formField]="processForm.vacationType" [options]="vacationTypes()" />
-    </label>
+    <ims-field-wrapper label="סוג חופשה">
+      <ims-select [formField]="processForm.vacationType"
+        [options]="vacationTypes()" />
+    </ims-field-wrapper>
 
-    <label>
-      יעד
+    <ims-field-wrapper label="יעד">
       <ims-text-input [formField]="processForm.destination" />
-    </label>
+    </ims-field-wrapper>
 
-    <label>
-      סוג לינה
+    <ims-field-wrapper label="סוג לינה">
       <ims-select [formField]="processForm.accommodationType" [options]="accommodationOptions()" emptyLabel="בחרו אפשרות" />
-    </label>
+    </ims-field-wrapper>
 
-    <label>
-      אמצעי תחבורה
+    <ims-field-wrapper label="אמצעי תחבורה">
       <ims-select [formField]="processForm.transportType" [options]="transportOptions()" emptyLabel="בחרו אפשרות" />
-    </label>
+    </ims-field-wrapper>
 
-    <label>
-      מועד אחרון להזמנה
+    <ims-field-wrapper label="מועד אחרון להזמנה">
       <ims-date-input [formField]="processForm.bookingDeadline" />
-    </label>
+    </ims-field-wrapper>
 
-    <label>
-      תקציב משוער
+    <ims-field-wrapper label="תקציב משוער">
       <ims-number-input [formField]="processForm.estimatedBudget" />
-    </label>
+    </ims-field-wrapper>
 
-    <label class="checkbox">
+    <ims-field-wrapper label="תאריכים גמישים" [inline]="true">
       <ims-checkbox [formField]="processForm.datesFlexible" />
-      תאריכים גמישים
-    </label>
+    </ims-field-wrapper>
 
-    <label class="notes">
-      הערות נוספות
+    <ims-field-wrapper class="notes" label="הערות נוספות">
       <ims-text-area [formField]="processForm.additionalNotes" />
-    </label>
+    </ims-field-wrapper>
   </div>
 </form>
