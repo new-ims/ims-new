@@ -13,7 +13,16 @@
 - [X] Connect "current info" to the Tabs Control in the Shell Component
 
 
+# Forms
+- [ ] The withOptions requires a little more thinking. there are some edge cases that we need to consider
+  1. The form holds CodeValue and the lookup is a list of CodeValue objects, so we need to ensure that the comparison and selection logic correctly matches the values.
+  2. The form holds only the code and the lookup is a list of CodeValue objects, so we need to ensure that the comparison and selection logic correctly matches the code with the corresponding CodeValue object.
+  3. The lookup holds CodeValueDescription objects, and the form holds either a reference to one or just code.
+  4. There are other types, not just CodeValue, for example KeyValue or arrays or tuples
+  5. The are complex objects as options, we present a value calculated from the option, and we hold in the form a unique identifier of that object.
 
+
+- [ ] Layout components
 
 Scenario 1
 ----------
