@@ -1,9 +1,9 @@
 import { Model } from "@common/models";
 import { injectProcessStore } from "../stores";
 import { linkedSignal } from "@angular/core";
-import { form } from "@angular/forms/signals";
+import { form, SchemaOrSchemaFn } from "@angular/forms/signals";
 
-export function imsForm<P extends Model.BaseProcess = Model.BaseProcess>() {
+export function imsForm<P extends Model.BaseProcess = Model.BaseProcess>(schema?: SchemaOrSchemaFn<P>) {
     const processStore = injectProcessStore<P>();
     const writeable = linkedSignal(processStore.process, {
         set: (value) => {
@@ -11,7 +11,7 @@ export function imsForm<P extends Model.BaseProcess = Model.BaseProcess>() {
         }
     });
 
-    const processForm = form(writeable);
+    const processForm = schema ? form(writeable, schema) : form(writeable);
 
     return processForm;
 }

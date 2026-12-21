@@ -32,10 +32,22 @@ to provide a label:
 ```
 
 For checkboxes, set `[inline]="true"` to place the control beside its label.
-`Select` accepts options with `value` and `label` properties. Values can be strings
-or `Model.CodeValue` objects; set `emptyLabel` to allow a null selection. The
+Define `Select` options in the field schema using `withOptions`. Each option has
+`value` and `label` properties; values can be strings or `Model.CodeValue` objects.
+`withOptions` accepts a readonly array or a reactive `LogicFn` that returns one.
+A select without an options rule defaults to an empty list.
+Set `emptyLabel` to allow a null selection. The
 number and date controls use `number | null`, with empty input represented by
 `null`. Dates are stored as UTC timestamps.
+
+`imsForm<P>()` also accepts an Angular Signal Forms schema or schema function:
+
+```typescript
+readonly processForm = imsForm<HolidayProcess>((path) => {
+  required(path.destination);
+  withOptions(path.vacationType, () => this.vacationTypes());
+});
+```
 
 # Logical Aspects
 We have certain situations that are currently handled by subscribing to value changes. we divide them into the following categories:

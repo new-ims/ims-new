@@ -2,8 +2,7 @@
   <h2>פרטי החופשה</h2>
   <div class="fields">
     <ims-field-wrapper label="סוג חופשה">
-      <ims-select [formField]="processForm.vacationType"
-        [options]="vacationTypes()" />
+      <ims-select [formField]="processForm.vacationType" />
     </ims-field-wrapper>
 
     <ims-field-wrapper label="יעד">
@@ -11,11 +10,11 @@
     </ims-field-wrapper>
 
     <ims-field-wrapper label="סוג לינה">
-      <ims-select [formField]="processForm.accommodationType" [options]="accommodationOptions()" emptyLabel="בחרו אפשרות" />
+      <ims-select [formField]="processForm.accommodationType" emptyLabel="בחרו אפשרות" />
     </ims-field-wrapper>
 
     <ims-field-wrapper label="אמצעי תחבורה">
-      <ims-select [formField]="processForm.transportType" [options]="transportOptions()" emptyLabel="בחרו אפשרות" />
+      <ims-select [formField]="processForm.transportType" emptyLabel="בחרו אפשרות" />
     </ims-field-wrapper>
 
     <ims-field-wrapper label="מועד אחרון להזמנה">
