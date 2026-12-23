@@ -25,13 +25,13 @@ export class Select<T> extends ControlBase implements FormValueControl<T | null>
     const current = this.value();
     const fieldOptions = this.#fieldOptions();
     if (current === null || !fieldOptions?.options.length) return null;
-    const key = fieldOptions.key(current);
+    const key = fieldOptions.keySelector(current);
     return fieldOptions.options.some((option) => option.key === key) ? null : { value: current };
   });
 
   isSelected(option: SelectOption<T>): boolean {
     const current = this.value();
-    return current !== null && this.#fieldOptions()?.key(current) === option.key;
+    return current !== null && this.#fieldOptions()?.keySelector(current) === option.key;
   }
 
   displayValue(value: T): string {
@@ -39,7 +39,7 @@ export class Select<T> extends ControlBase implements FormValueControl<T | null>
     if (typeof value === 'object' && value !== null && 'value' in value && typeof value.value === 'string') {
       return value.value;
     }
-    return String(this.#fieldOptions()?.key(value));
+    return String(this.#fieldOptions()?.keySelector(value));
   }
 
   selectValue(index: string): void {

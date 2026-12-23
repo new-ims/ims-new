@@ -5,8 +5,11 @@ import { getLookup } from '../../services/lookups/get-lookup';
 import { FieldOption, FieldOptions, toFieldOptions } from './options';
 import type { OptionMapping } from './option-mapping';
 
+// Defines what can supply options: an array of items or logic that resolves to one.
 type OptionsSource<T, Item, K extends PathKind> = readonly Item[] | LogicFn<T, readonly Item[], K>;
-type LookupWithItems<Key extends PropertyKey, Item> = Record<string, unknown> & Record<Key, readonly Item[]>;
+
+// Restricts a lookup to keys whose values are arrays of items.
+type LookupWithItems<Key extends PropertyKey, Item> = Record<Key, readonly Item[]>;
 
 export const FIELD_OPTIONS = createMetadataKey<FieldOptions<unknown>>();
 
@@ -29,7 +32,7 @@ export function withOptions<T, Item, K extends PathKind>(
     const mapped = mapping
       ? toFieldOptions(items, mapping)
       : toFieldOptions(items as readonly FieldOption<NonNullable<T>>[]);
-    return { ...mapped, key: (value: unknown) => mapped.key(value as NonNullable<T>) };
+    return { ...mapped, keySelector: (value: unknown) => mapped.keySelector(value as NonNullable<T>) };
   });
 }
 

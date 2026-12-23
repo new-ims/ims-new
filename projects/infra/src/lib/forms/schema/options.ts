@@ -3,6 +3,8 @@ import type { OptionMapping } from './option-mapping';
 
 export type OptionKey = string | number;
 
+type KeySelector<T> = (value: T) => OptionKey;
+
 export interface FieldOption<T> {
   readonly value: T;
   readonly label: string;
@@ -14,10 +16,11 @@ export interface KeyedFieldOption<T> extends FieldOption<T> {
 
 export interface FieldOptions<T> {
   readonly options: readonly KeyedFieldOption<T>[];
-  readonly key: (value: T) => OptionKey;
+  readonly keySelector: KeySelector<T>;
 }
 
-function defaultKey(value: unknown): OptionKey {
+// Provides a default key function for option values.
+const defaultKey: KeySelector<unknown> = (value: unknown): OptionKey => {
   if (typeof value === 'string' || (typeof value === 'number' && !Number.isNaN(value))) {
     return value;
   }
@@ -28,6 +31,7 @@ function defaultKey(value: unknown): OptionKey {
   throw new Error('An option key function is required for this value.');
 }
 
+// Converts an array of items into structured field options, applying an optional mapping and ensuring unique keys.
 export function toFieldOptions<Value>(items: readonly FieldOption<Value>[]): FieldOptions<Value>;
 export function toFieldOptions<Item, Value>(
   items: readonly Item[],
@@ -53,5 +57,5 @@ export function toFieldOptions<Item, Value>(
     keys.add(optionKey);
     return { ...option, key: optionKey };
   });
-  return { options, key };
+  return { options, keySelector: key };
 }
