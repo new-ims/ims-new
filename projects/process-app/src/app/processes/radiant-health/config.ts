@@ -1,8 +1,12 @@
-import { fakes } from "../../../processes-models";
+import type { FakeModels } from "@fake-models";
+import { defineProcess } from "@infra";
 
-export const radiantHealthConfig = fakes.config('radiant-health', () => ({
+export const radiantHealth = defineProcess<FakeModels.RadiantHealthProcess>()(() => ({
     processName: 'Radiant Health Process',
     verifyInsured: false,
-    steps: [],
+    lookups: {},
+    steps: {},
     infos: []
 }));
+
+export const radiantHealthConfig = radiantHealth.withComponents({})('radiant-health');

@@ -1,55 +1,59 @@
-import { Model } from '@common/models';
-import { ProcessConfig, ProcessConfigWithoutType } from './config.model';
+import type { Type } from '@angular/core';
+import type { Model } from '@common/models';
+import type { AnyStepComponent } from '../../steps/step-context';
+import { createProcessStep } from '../../steps/process-step';
+import { injectProcessLookups } from '../lookups/lookup-signals';
+import type { ProcessDefinition, ProcessDefinitionBody, StepDefinition } from './config.model';
+import type { LookupDefinitions, ProcessDefinitions } from './process-definition';
+
+type AnyStepComponents = Readonly<Record<string, Type<AnyStepComponent> | undefined>>;
+type AnyStepDefinitions = Readonly<Record<string, StepDefinition<Model.BaseProcess>>>;
 
 /**
- * Builds a shared config for a group of process types.
+ * Declares everything about process `P` except the components of its steps. `P` may be a union of
+ * process types that share a definition; the factory receives the type it is being called for.
  *
- * Usage: `processes<M>().builder<GROUP>()((processType) => ({ ...config }))` returns a
- * function `(processType) => ProcessConfig` restricted to the keys of `GROUP`. The factory
- * receives the key it is being built for, so the config may vary per process type.
+ * Usage: `defineProcess<P>()((processType) => ({ lookups, steps, ... }))`. The call is curried
+ * because `P` must be given explicitly while the lookup types and step names are inferred.
  *
- * The call is curried because `GROUP` must be given explicitly while `Lookup` must be
- * inferred from the config literal; TypeScript does not support partial inference.
+ * Components derive their types from the definition, so they are attached to it in a separate
+ * statement: `definition.withComponents({ STEP: Component })`. The result builds the config of a
+ * given process type.
  */
-function builder<GROUP extends Model.BaseProcess>() {
-  type Keys = Model.ProcessType<GROUP>;
-  type GroupFactory<Lookup extends Record<string, unknown>> = (
-    processType: Keys,
-  ) => ProcessConfigWithoutType<GROUP, Lookup>;
-  type KeyConfig<
-    Key extends Keys,
-    Lookup extends Record<string, unknown>,
-  > = ProcessConfigWithoutType<Model.ProcessOf<GROUP, Key>, Lookup>;
-
-  return <Lookup extends Record<string, unknown> = {}>(factory: GroupFactory<Lookup>) =>
-    <Key extends Keys>(processType: Key): ProcessConfig<Model.ProcessOf<GROUP, Key>, Lookup> =>
-      // The factory is written against the whole group; narrowing it to a single key is safe
-      // for callback parameters (contravariant) and reflects the author's intent for results.
-      createConfig<Model.ProcessOf<GROUP, Key>, Lookup>(
-        processType,
-        () => factory(processType) as unknown as KeyConfig<Key, Lookup>,
-      );
-}
-
-export function processes<MAPPER extends Model.ProcessMapper>() {
-  return {
-    builder: <GROUP extends MAPPER>() => builder<GROUP>(),
-    config: <Key extends Model.ProcessTypeKeys<MAPPER>, Lookup extends Record<string, unknown>>(
-      processType: Key,
-      configFactory: () => ProcessConfigWithoutType<Model.ProcessOf<MAPPER, Key>, Lookup>,
-    ): ProcessConfig<Model.ProcessOf<MAPPER, Key>, Lookup> => {
-      return createConfig<Model.ProcessOf<MAPPER, Key>, Lookup>(processType, configFactory);
-    },
+export function defineProcess<P extends Model.BaseProcess>() {
+  return <Lookup extends LookupDefinitions<P>, const Steps extends object>(
+    factory: (processType: Model.ProcessType<P>) => ProcessDefinitionBody<P, Lookup, Steps>,
+  ): ProcessDefinition<P, Lookup, Steps> => {
+    const withComponents =
+      (components: AnyStepComponents) => (processType: Model.ProcessType<P>) => {
+        const { steps, ...body } = factory(processType);
+        return {
+          ...body,
+          processType,
+          steps: Object.entries(steps as AnyStepDefinitions).map(([name, step]) => ({
+            ...step,
+            name,
+            component: components[name],
+          })),
+        };
+      };
+    // The types of the definition exist only at compile time.
+    return { withComponents } as unknown as ProcessDefinition<P, Lookup, Steps>;
   };
 }
 
-export function createConfig<P extends Model.BaseProcess, Lookup extends Record<string, unknown>>(
-  processType: Model.ProcessType<P>,
-  configFactory: () => ProcessConfigWithoutType<P, Lookup>,
-): ProcessConfig<P, Lookup> {
-  const configWithoutType = configFactory();
+/**
+ * Binds the step API to an application's process types and their definitions. `DEFS` maps each
+ * process type to `typeof` its definition, so it needs type-only imports.
+ */
+export function processes<
+  MAPPER extends Model.ProcessMapper,
+  DEFS extends ProcessDefinitions<MAPPER>,
+>() {
   return {
-    processType,
-    ...configWithoutType,
+    /** Creates the base class of a step component: `extends processStep<P, S>()`. */
+    processStep: createProcessStep<MAPPER, DEFS>(),
+    /** Injects signals for all lookups of the active config, for use in hooks and services. */
+    injectLookups: <P extends MAPPER>() => injectProcessLookups<DEFS, P>(),
   };
 }

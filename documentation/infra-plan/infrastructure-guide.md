@@ -101,8 +101,8 @@ The aliases are declared in [tsconfig.json](../tsconfig.json). Always import thr
             │                                                        │
             │ <ims-shell>  renders step tabs + info tabs from the VMs │
             │   └ step component (yours)                             │
-            │        imsForm() ──reads/writes──► ProcessStore.process │
-            │        getLookup() ──► LookupsService (cached resources)│
+            │        this.imsForm() ◄─────────► ProcessStore.process │
+            │        this.injectActiveLookups() ──► LookupsService  │
             └────────────────────────────────────────────────────────┘
 ```
 
@@ -318,13 +318,14 @@ The whole infra is wired with one call. The demo app, [process-app/app.config.ts
 
 ```ts
 import { provideInfra, withAdapter, withConfigs } from '@infra';
+import type { FakeDefinitions } from '../processes-models';   // type-only, see below
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideInfra(
       withAdapter(InfraAdapterService),          // your login/getProcess implementation
-      withConfigs({                              // process type → lazy config loader
+      withConfigs<FakeModels.FakeMapper, FakeDefinitions>({   // process type → lazy config loader
         'holiday':        () => import('./processes/holiday/config').then(m => m.holidayConfig),
         'holiday-cont':   () => import('./processes/holiday/config').then(m => m.holidayContConfig),
         'radiant-health': () => import('./processes/radiant-health/config').then(m => m.radiantHealthConfig),
@@ -341,6 +342,8 @@ export const appConfig: ApplicationConfig = {
 3. An **app initializer** that awaits `BootstrapService.start()`. Angular does not render the app until it finishes, so the first screen already has a loaded process and an entered first step.
 
 Every process type the app can open needs a registry entry. Configs are loaded lazily, so each process type's code is a separate chunk.
+
+Pass both type arguments to `withConfigs`: each loader is then checked against the definition of its process type ([§6.1](#61-creating-a-config)). Import the definitions type with `import type`; importing the `fakes` object here would move the forms code into the initial bundle.
 
 The real app does the same, after loading a JSON server config first ([ims-app/main.ts](../projects/ims-app/src/main.ts), [ims-app/app.config.ts](../projects/ims-app/src/app/app.config.ts)):
 
@@ -440,46 +443,72 @@ BootstrapService.start()
 
 A **process configuration** (`ProcessConfig`) is a plain object that describes one process type. It is the main thing you write when you add a process.
 
-### 6.1 Creating a config: `processes<MAPPER>()`
+### 6.1 Creating a config
 
-Create one factory per app, bound to the app's mapper ([process-app/processes-models.ts](../projects/process-app/src/processes-models.ts), [ims-app/ims-models.ts](../projects/ims-app/src/ims-models.ts)):
-
-```ts
-import { processes } from '@infra';
-export const fakes = processes<FakeModels.FakeMapper>();
-export const ims   = processes<ImsModels.AnyProcess>();
-```
-
-The factory has two methods ([config.lib.ts](../projects/infra/src/lib/services/configuration/config.lib.ts)):
-
-**`config(processType, factory)`**: a config for exactly one process type. The process parameter of every callback is typed as that process.
+A config file has two statements. The first is the **definition**: everything about the process except the step components. The second attaches the components. From [holiday/config.ts](../../projects/process-app/src/app/processes/holiday/config.ts), trimmed:
 
 ```ts
-export const radiantHealthConfig = fakes.config('radiant-health', () => ({
-  processName: 'Radiant Health Process',
-  verifyInsured: false,
-  steps: [],
-  infos: [],
-}));
-```
-
-**`builder<GROUP>()(factory)`**: one shared definition for a group of process types (a regular process and its continuation, for example). The factory receives the process type it is built for, so parts can differ per type. It returns a function you call once per type:
-
-```ts
-export const ambulatoryBuilder = ims.builder<ImsModels.AnyAmbulatoryProcess>()((processType) => ({
-  processName: processType === 'AMBULATORY_HEALTH_CLAIM'
-    ? 'תביעת בריאות אמבולטורי'
-    : 'תביעת בריאות אמבולטורי - המשך',
-  // …
+export const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processType) => ({
+  processName: processType === 'holiday' ? 'Holiday Process' : 'Holiday Continuation Process',
+  verifyInsured: true,
+  lookups: {
+    days: { default: [], getter: (process) => inject(FakeService).getDays(process) },
+    // …
+  },
+  steps: {
+    ENTER: { label: 'כניסה', requiredLookups: ['vacationTypes', /* … */] },
+    REQUEST: { label: 'טופס בקשה', requiredLookups: ['days'], overrideIsEnabled: (process) => [/* … */] },
+    SCHEDULE: { label: 'לוח זמנים', onEnter: async (process) => { /* … */ } },
+    // …
+  },
+  infos: [/* … */],
 }));
 
-export const ambulatoryConfig     = ambulatoryBuilder('AMBULATORY_HEALTH_CLAIM');
-export const ambulatoryContConfig = ambulatoryBuilder('AMBULATORY_HEALTH_CLAIM_CONT');
+const holidayBuilder = holiday.withComponents({
+  ENTER: HolidayEntry,
+  REQUEST: HolidayRequest,
+});
+
+export const holidayConfig = holidayBuilder('holiday');
+export const holidayContConfig = holidayBuilder('holiday-cont');
 ```
 
-The call is curried (`builder<GROUP>()(…)`) because you must name `GROUP` explicitly while TypeScript **infers the lookup types from the `lookups` literal**. That inference is what makes `getLookup(ambulatoryConfig, 'claimDetailsCodeValue')` return a correctly typed signal.
+- `steps` is an object. The key is the server step name, and the order of the entries is the order of the tabs. (JavaScript moves keys that are whole numbers, such as `'1'`, to the front.)
+- Steps without a component are left out of `withComponents` and show the `DefaultStep` debug view.
+- A definition can describe one process type or several (a process and its continuation, for example). The factory receives the type it is being built for, so parts can differ per type.
 
-Never write `processType` into the factory result; `createConfig` adds it.
+> **Why are the components separate?** A step component gets its lookup types from the definition ([§11.1](#111-the-minimum)). If the definition contained the component, each type would depend on the other, and TypeScript rejects that. For the same reason, two things do not work inside the definition:
+> - `component` on a step.
+> - An inline hook that **returns** something computed from `fakes.injectLookups`. Move such a hook to a function with a declared return type, like the one below.
+
+**Shared definitions.** If a definition describes several process types, its `onEnter` hooks must return the same process type they receive. Write shared hook functions as generics:
+
+```ts
+export async function onEnterHolidayStep<P extends FakeModels.AnyHolidayProcess>(process: P): Promise<P> {
+  return { ...process, isInThePast: false };
+}
+```
+
+**The application binding.** Map every process type to its definition once per app ([process-app/processes-models.ts](../../projects/process-app/src/processes-models.ts)). Use type-only imports, so that the configs stay in their lazy chunks:
+
+```ts
+import type { holiday } from './app/processes/holiday/config';
+import type { radiantHealth } from './app/processes/radiant-health/config';
+
+export type FakeDefinitions = {
+  readonly 'holiday': typeof holiday;
+  readonly 'holiday-cont': typeof holiday;
+  readonly 'radiant-health': typeof radiantHealth;
+};
+export const fakes = processes<FakeModels.FakeMapper, FakeDefinitions>();
+export const processStep = fakes.processStep;
+```
+
+The bound object provides `processStep` ([§11.1](#111-the-minimum)) and `injectLookups` ([§9.3](#93-reading-lookups)). See [config.lib.ts](../../projects/infra/src/lib/services/configuration/config.lib.ts).
+
+**What is checked.** The compiler rejects a required lookup that is not declared, a lookup default that does not match its getter, a component attached to an unknown step or to a step it was not written for, and a component that does not support every process type of the definition.
+
+> ⚠️ The `ims-app` examples in this guide show the older layout, where `steps` was a list with `name` and `component` in each item.
 
 ### 6.2 `ProcessConfig` fields
 
@@ -488,21 +517,21 @@ Never write `processType` into the factory result; `createConfig` adds it.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `processName` | `string` | yes | Display name. |
-| `steps` | `ProcessStep[]` | yes | The step tabs, **in order**. The order defines the enable-by-index rule and `step` numbers. |
+| `steps` | `ProcessStep[]` | yes | The step tabs, **in order**. Written as an object in the definition ([§6.1](#61-creating-a-config)). The order defines the enable-by-index rule and `step` numbers. |
 | `infos` | `ProcessInfo[]` | yes | The info tabs, in order. |
 | `verifyInsured` | `boolean` | yes | If `true` and `process.insuredVerified` is `false`, every step that is not `alwaysEnabled` is disabled. |
 | `overrideIsEnabled` | `ProcessPredicate` | no | Process-wide enable rule (used when the step has no own rule). |
 | `overrideReadonly` | `ProcessPredicate` | no | Process-wide read-only rule (used when the step has no own rule). |
 | `onEnter` | `(process) => P \| Promise<P>` | no | Runs once when the process is opened. Returns the new process. |
-| `lookups` | `{ [key]: { default, getter } }` | no | The lookup registry for this process ([§9](#9-lookups)). |
+| `lookups` | `{ [key]: { default, getter } }` | yes, may be `{}` | The lookup registry for this process ([§9](#9-lookups)). |
 
 ### 6.3 `ProcessStep` fields
 
 | Field | Type | Meaning |
 |---|---|---|
-| `name` | `string` | The server step name (`'CLAIM_DETAILS'`). Compared with `process.stepName` and `process.selectedTab`. |
+| `name` | `string` | The server step name (`'CLAIM_DETAILS'`). In the definition it is the key of the step. Compared with `process.stepName` and `process.selectedTab`. |
 | `label` | `string` | Tab text. |
-| `component` | `Type<any>` | The step component. If omitted, the infra shows `DefaultStep`, a debug view that explains why each step is enabled or read-only. |
+| `component` | step component | A component that extends `processStep<P, S>()` for this process type and step ([§11.1](#111-the-minimum)). Attached with `withComponents`. If omitted, the infra shows `DefaultStep`, a debug view that explains why each step is enabled or read-only. |
 | `alwaysEnabled` | `boolean` | Enabled no matter what. |
 | `overrideIsEnabled` | `ProcessPredicate` | Step-specific enable rule. |
 | `overrideReadonly` | `ProcessPredicate` | Step-specific read-only rule. |
@@ -586,7 +615,7 @@ If that step is invisible, the first visible step is selected. Selection does no
 
 ### 6.7 A complete annotated config
 
-The ambulatory config ([ambulatory/config.ts](../projects/ims-app/src/app/processes/claims/health/ambulatory/config.ts)), trimmed:
+The ambulatory config ([ambulatory/config.ts](../projects/ims-app/src/app/processes/claims/health/ambulatory/config.ts)), trimmed. It still shows the older layout; now `steps` is an object and the components are attached separately ([§6.1](#61-creating-a-config)). For a current example see [holiday/config.ts](../../projects/process-app/src/app/processes/holiday/config.ts).
 
 ```ts
 export const ambulatoryBuilder = ims.builder<ImsModels.AnyAmbulatoryProcess>()((processType) => ({
@@ -791,7 +820,10 @@ lookups: {
 ### 9.2 Requiring lookups for a step
 
 ```ts
-requiredLookups: ['vacationTypes', 'days', { key: 'culturalActivities', timing: 'afterEnter' }],
+SCHEDULE: {
+  label: 'לוח זמנים',
+  requiredLookups: ['vacationTypes', 'days', { key: 'culturalActivities', timing: 'afterEnter' }],
+},
 ```
 
 - Plain keys load **before** `onEnter`. Use them when the hook or the component needs the data.
@@ -801,17 +833,22 @@ requiredLookups: ['vacationTypes', 'days', { key: 'culturalActivities', timing: 
 
 | Function | Returns | Use it |
 |---|---|---|
-| `getLookup(config, key)` | `Signal<T>` | In a component field initializer, in a schema, or at the top of a hook. Triggers loading if needed. |
+| `this.injectActiveLookups()` | object of `Signal<T>` | In a step component. Contains every lookup the step requires. |
+| `fakes.injectLookups<P>()` | object of `Signal<T>` | At the top of a hook, or in a service. Contains every lookup of the active process, without importing its config. |
+| `getLookup(config, key)` | `Signal<T>` | When you have a specific config. Triggers loading if needed. |
 | `ensureLookups(config, keys)` | `Signal<boolean>` | When you want a "ready" flag. Triggers loading. |
 | `awaitLookups(config, keys)` | `Promise<void>` | In code without a config entry (reusable components). Rejects if a lookup fails. |
 
-All three call `inject()`, so they need an injection context.
+All of them call `inject()`, so they need an injection context.
 
 ```ts
-export class HolidayEntry {
-  readonly holidayActivities = getLookup(holidayConfig, 'holidayActivities');   // Signal<HolidayActivityLookup[]>
+export class HolidayEntry extends processStep<FakeModels.AnyHolidayProcess, 'ENTER'>() {
+  readonly lookups = this.injectActiveLookups();
+  // this.lookups.holidayActivities: Signal<readonly HolidayActivityLookup[]>
 }
 ```
+
+In the two lookup objects, accessing a property triggers loading, like calling `getLookup`. Creating the object, `Object.keys` and `in` do not. `Object.values`, `Object.entries` and spreading access every property, so they load everything.
 
 ### 9.4 Caching semantics (read carefully)
 
@@ -882,10 +919,41 @@ Import groups: `PageComponents` (Shell, TopBar, InsuredHeader, Busy), `Widgets` 
   templateUrl: './documents-step.component.html',
   styleUrl: './documents-step.component.scss',
 })
-export class DocumentsStepComponent {}
+export class DocumentsStepComponent extends processStep<ImsModels.AnyAmbulatoryProcess, 'DOCUMENTS_INTEGRITY'>() {}
 ```
 
-Register it in the config (`component: DocumentsStepComponent`). That is all the shell needs.
+Attach it in the config: `withComponents({ DOCUMENTS_INTEGRITY: DocumentsStepComponent })`. That is all the shell needs.
+
+`processStep<P, S>()` takes the process types the component supports and **one** step name, which every one of those types must declare. It provides these members. Call them in field initializers or in the constructor:
+
+| Member | Result |
+|---|---|
+| `injectActiveProcess()` | `Signal<P>`, never null. Follows every store update. |
+| `injectActiveProcessStore()` | The process store, typed for `P` and for its step names. |
+| `injectActiveConfig()` | The active config object, typed as a union of the configs of `P`. |
+| `injectProcessType()` | The active process type. A constant, not a signal. |
+| `injectActiveLookups()` | One signal per lookup the active step requires. |
+| `injectActiveContext()` | All of the above in one object that can be narrowed by `processType`. |
+| `imsForm(schema?)` | The form over the process ([§12.1](#121-imsform-a-form-over-the-whole-process)), typed for `P`. |
+
+They throw if there is no active process or config.
+
+**Components shared by several process types** can read the lookups that every type requires directly. Such a lookup must have the same value type in all of them; otherwise `processStep` does not compile. Reach the rest by narrowing:
+
+```ts
+if ('betaLimit' in this.lookups) {
+  this.lookups.betaLimit();              // required by only some of the process types
+}
+
+const context = this.context;            // = this.injectActiveContext()
+if (context.processType === 'holiday') {
+  // context.process, .store, .config and .lookups are all typed for the holiday process
+}
+```
+
+Checking a separately injected `processType` does not narrow a separately injected `lookups`; use the context for that.
+
+A component that is not registered in a config, such as a child of a step component, can also extend `processStep`. It then gets the lookups of the selected step.
 
 Folder convention (ims-app):
 
@@ -901,6 +969,8 @@ processes/claims/health/ambulatory/
 ```
 
 ### 11.2 Reading the process
+
+A step component uses `this.injectActiveProcess()`. Any other component injects the store:
 
 ```ts
 export class ClaimSummaryComponent {
@@ -1000,7 +1070,7 @@ How the data flows:
 
 - The form **does not own a copy**. Each keystroke produces a new immutable process (Signal Forms copies the path it changes) and publishes it with `updateProcess`.
 - Any change from elsewhere (a hook, a server response, `updateProcess` in your code) shows up in the form immediately.
-- `imsForm` needs an injection context: create it in a field initializer.
+- `imsForm` needs an injection context: create it in a field initializer. In a step component use `this.imsForm(…)`, which already knows `P`.
 - The result is a `FieldTree<P>`: `processForm.superClaim.submitedBy` is a field; calling it, `processForm.superClaim.submitedBy()`, gives its state (`value()`, `valid()`, `invalid()`, `errors()`, `touched()`, `hidden()`, `readonly()`, `disabled()`, `markAsTouched()`). Array items are indexed: `processForm.superClaim.operativeClaims[0].hmoID`.
 
 The holiday example, the reference implementation ([holiday-entry.ts](../projects/process-app/src/app/processes/holiday/components/holiday-entry/holiday-entry.ts), [holiday-entry.html](../projects/process-app/src/app/processes/holiday/components/holiday-entry/holiday-entry.html)):
@@ -1011,15 +1081,15 @@ The holiday example, the reference implementation ([holiday-entry.ts](../project
   imports: [FormRoot, FormField, Checkbox, DateInput, FieldWrapper, NumberInput, Select, TextArea, TextInput],
   templateUrl: './holiday-entry.html',
 })
-export class HolidayEntry {
-  readonly holidayActivities = getLookup(holidayConfig, 'holidayActivities');
-  readonly processForm = imsForm<FakeModels.AnyHolidayProcess>((path) => {
-    withLookupOptions(path.vacationType, holidayConfig, 'vacationTypes');
+export class HolidayEntry extends processStep<FakeModels.AnyHolidayProcess, 'ENTER'>() {
+  readonly lookups = this.injectActiveLookups();
+  readonly processForm = this.imsForm((path) => {
+    withOptions(path.vacationType, this.lookups.vacationTypes);
     withOptions(path.preferredActivity,
-      (ctx) => activitiesOfType(this.holidayActivities(), ctx.valueOf(path.vacationType)),  // cascading
+      (ctx) => activitiesOfType(this.lookups.holidayActivities(), ctx.valueOf(path.vacationType)),  // cascading
       codeValueOptions);
-    withLookupOptions(path.accommodationType, holidayConfig, 'accommodationTypes', codeValueOptions);
-    withLookupOptions(path.transportType, holidayConfig, 'transportTypes', codeValueOptions);
+    withOptions(path.accommodationType, this.lookups.accommodationTypes, codeValueOptions);
+    withOptions(path.transportType, this.lookups.transportTypes, codeValueOptions);
   });
 }
 ```
@@ -1117,15 +1187,17 @@ A select's options are **field metadata**, declared in the schema with `withOpti
 
 **`withOptions(path, source, mapping?)`**: `source` is an array, a signal, or a reactive `LogicFn` (`ctx => items`).
 
-**`withLookupOptions(path, config, lookupKey, mapping?)`**: the source is a lookup **whose value is an array**. For a lookup that is an object containing lists (like `claimDetailsCodeValue`), use `withOptions` with a function:
+In a step component, pass a lookup signal: `withOptions(path.vacationType, this.lookups.vacationTypes)`. For a lookup that is an object containing lists (like `claimDetailsCodeValue`), use a function:
 
 ```ts
-readonly claimDetailsCodeValue = getLookup(ambulatoryConfig, 'claimDetailsCodeValue');
+readonly lookups = this.injectActiveLookups();
 
 withOptions(path.superClaim.submitedBy,
-  () => [...(this.claimDetailsCodeValue().claimApplicantCodeValueList ?? [])].sort((a, b) => a.code - b.code),
+  () => [...(this.lookups.claimDetailsCodeValue().claimApplicantCodeValueList ?? [])].sort((a, b) => a.code - b.code),
   codeValueCodeOptions);
 ```
+
+**`withLookupOptions(path, config, lookupKey, mapping?)`**: reads a lookup **whose value is an array** from a specific config. It ties the component to that config, so do not use it in shared components.
 
 **Mappings** decide what the field stores, what the user sees, and how a stored value is matched to an option:
 
@@ -1137,8 +1209,8 @@ withOptions(path.superClaim.submitedBy,
 | `createOptionMapping({ value, label, key })` | whatever `value` returns | `label` | `key` |
 
 ```ts
-withLookupOptions(path.accommodationType, holidayConfig, 'accommodationTypes', codeValueOptions);     // stores object
-withLookupOptions(path.accommodationCode, holidayConfig, 'accommodationTypes', codeValueCodeOptions); // stores number
+withOptions(path.accommodationType, this.lookups.accommodationTypes, codeValueOptions);     // stores object
+withOptions(path.accommodationCode, this.lookups.accommodationTypes, codeValueCodeOptions); // stores number
 
 const customerOptions = createOptionMapping({
   value: (c: Customer) => c,
@@ -1392,21 +1464,22 @@ export async function getClaimDetailsCodeValue(process: ImsModels.AnyAmbulatoryP
 1. **Model.** Add the interface(s) in `ims-models` (extend the right base, fix the type key, add `'@class'`, all fields readonly and nullable where the server sends `null`). Add it to the unions in [exported-types.ts](../projects/ims-models/models/exported-types.ts) so it is part of `ImsModels.AnyProcess`.
 2. **API service.** Add a domain `@Service()` with one method per endpoint.
 3. **Lookup getters and hooks.** Write them as functions in `services/*-lookups.ts` and `services/process-management.ts`.
-4. **Config.** `ims.config('TYPE', () => ({…}))`, or `ims.builder<Group>()(type => ({…}))` for a family.
+4. **Config.** Write the definition with `defineProcess<P>()((processType) => ({…}))`, attach the components with `withComponents`, and export a config per process type ([§6.1](#61-creating-a-config)). Add `typeof` the definition to the app's definitions map.
 5. **Registry.** Add `TYPE: () => import('./processes/…/config').then(m => m.typeConfig)` to `withConfigs` in [app.config.ts](../projects/ims-app/src/app/app.config.ts).
 6. **Run** with a login URL for that process. Steps without a component show the `DefaultStep` debug view, which is useful to check enable/read-only rules before any UI exists.
 
 ### 16.2 Add a step
 
-1. Create the component under `steps/<name>/`.
-2. Add `{ name: 'SERVER_STEP_NAME', label, component, requiredLookups?, onEnter?, overrideIsEnabled?, overrideReadonly? }` at the right position in `steps`.
-3. Read the process from `injectProcessStore`, edit through `imsForm`, apply read-only ([§11.4](#114-respecting-read-only)).
+1. Add `SERVER_STEP_NAME: { label, requiredLookups?, onEnter?, overrideIsEnabled?, overrideReadonly? }` at the right position in `steps`.
+2. Create the component under `steps/<name>/`, extending `processStep<P, 'SERVER_STEP_NAME'>()`.
+3. Attach it: `withComponents({ SERVER_STEP_NAME: MyStepComponent })`.
+4. Read the process with `this.injectActiveProcess()`, edit through `this.imsForm`, apply read-only ([§11.4](#114-respecting-read-only)).
 
 ### 16.3 Add a lookup
 
 1. Add `key: { default, getter }` under `lookups` in the config.
 2. List it in the step's `requiredLookups` (choose `afterEnter` if it depends on `onEnter`).
-3. Read it with `getLookup(config, 'key')`.
+3. Read it with `this.injectActiveLookups().key` in the step component, or `ims.injectLookups<P>().key` in a hook.
 
 ### 16.4 Add an info tab
 
@@ -1586,8 +1659,8 @@ The test plan requires the same set of calls per action ([test plan §1.3, §5](
 2. Never mutate the process. Use `mutate` or the update helpers, then `updateProcess` (or return from a hook).
 3. Hooks: return a process, `inject()` before the first `await`, no `updateProcess` inside, handle errors yourself.
 4. Predicates are pure and synchronous and return `[boolean, reason]`.
-5. Step components have no inputs; read from `injectProcessStore<P>()`. They are destroyed on tab switch.
-6. Create `imsForm`, `getLookup`, `mutation` in field initializers (injection context).
+5. Step components extend `processStep<P, S>()` and have no inputs; read from the inherited members ([§11.1](#111-the-minimum)). They are destroyed on tab switch.
+6. Call the inherited `inject…` members, `imsForm`, `getLookup`, `mutation` in field initializers (injection context).
 7. Components must render correctly with the lookups' default values.
 8. Apply `stepsVm().selectedStep.isReadonly` to the form yourself.
 9. `required` rejects `false`. Use a `validate` rule for "boolean must be chosen".
@@ -1607,7 +1680,8 @@ The test plan requires the same set of calls per action ([test plan §1.3, §5](
 | **Process type** | The `processType` literal, for example `AMBULATORY_HEALTH_CLAIM`. Selects the config. |
 | **Mapper** | A union of all process interfaces an app supports (`FakeMapper`, `ImsModels.AnyProcess`). |
 | **Config** | `ProcessConfig`: steps, infos, lookups, hooks and rules for one process type. |
-| **Builder** | A config factory shared by a group of process types. |
+| **Definition** | Everything in a config except the step components, created with `defineProcess`. Component types are derived from it. |
+| **Builder** | The result of `withComponents`: builds the config of a given process type. |
 | **Step** | A workflow tab. Has a server name (`CLAIM_DETAILS`). |
 | **Info** | A side tab that is not part of the workflow. |
 | **`stepName`** | The furthest step reached. Steps up to it are enabled. |
@@ -1629,7 +1703,9 @@ The test plan requires the same set of calls per action ([test plan §1.3, §5](
 | `provideInfra`, `withAdapter`, `withConfigs` | [provider/provide-infra.ts](../projects/infra/src/lib/provider/provide-infra.ts) |
 | Bootstrap sequence | [services/bootstrap.service.ts](../projects/infra/src/lib/services/bootstrap.service.ts) |
 | Config types | [services/configuration/config.model.ts](../projects/infra/src/lib/services/configuration/config.model.ts) |
-| `processes()`, `config()`, `builder()` | [services/configuration/config.lib.ts](../projects/infra/src/lib/services/configuration/config.lib.ts) |
+| Types derived from a definition | [services/configuration/process-definition.ts](../../projects/infra/src/lib/services/configuration/process-definition.ts) |
+| `processStep()` and step context types | [steps/process-step.ts](../../projects/infra/src/lib/steps/process-step.ts), [steps/step-context.ts](../../projects/infra/src/lib/steps/step-context.ts) |
+| `defineProcess()`, `processes()` | [services/configuration/config.lib.ts](../projects/infra/src/lib/services/configuration/config.lib.ts) |
 | Adapter interface | [services/injected/infra-adapter.ts](../projects/infra/src/lib/services/injected/infra-adapter.ts) |
 | Lookups | [services/lookups/lookups.service.ts](../projects/infra/src/lib/services/lookups/lookups.service.ts), [get-lookup.ts](../projects/infra/src/lib/services/lookups/get-lookup.ts) |
 | Process store | [stores/process/process.store.ts](../projects/infra/src/lib/stores/process/process.store.ts), [process.updaters.ts](../projects/infra/src/lib/stores/process/process.updaters.ts), [process.injector.ts](../projects/infra/src/lib/stores/process/process.injector.ts) |

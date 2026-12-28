@@ -9,6 +9,7 @@ import {
   validateNotZero,
 } from '@infra';
 import { FakeModels } from '@fake-models';
+import { processStep } from '../../../../../processes-models';
 
 
 
@@ -18,7 +19,7 @@ import { FakeModels } from '@fake-models';
   templateUrl: './holiday-request.html',
   styleUrl: './holiday-request.scss',
 })
-export class HolidayRequest {
+export class HolidayRequest extends processStep<FakeModels.AnyHolidayProcess, 'REQUEST'>() {
   readonly data = signal(MOCK_PROCESSES[0] as FakeModels.HolidayProcess)
   readonly processForm = form(this.data, path => {
     identityNumberValidator(path.insured.identity),

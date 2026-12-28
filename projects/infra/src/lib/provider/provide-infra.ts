@@ -2,7 +2,8 @@ import { EnvironmentProviders, inject, makeEnvironmentProviders, provideAppIniti
 import { CONFIG_REGISTRY_TOKEN } from "../services/configuration/config.model";
 import { BootstrapService } from "../services/bootstrap.service";
 import type { Model } from "@common/models";
-import { ConfigRegistry } from "../services/configuration/config.model";
+import type { ConfigRegistry } from "../services/configuration/config.model";
+import type { ProcessDefinitions } from "../services/configuration/process-definition";
 import { INFRA_ADAPTER_TOKEN, InfraAdapterBase } from "../services/injected/infra-adapter";
 
 export interface InfraOptions<MAPPER extends Model.ProcessMapper> {
@@ -10,9 +11,9 @@ export interface InfraOptions<MAPPER extends Model.ProcessMapper> {
     readonly registry: ConfigRegistry<MAPPER>;
 }
 
-export function provideInfra<MAPPER extends Model.ProcessMapper>(
+export function provideInfra<MAPPER extends Model.ProcessMapper, DEFS extends ProcessDefinitions<MAPPER>>(
     adapterProvider: AdapterProvider<MAPPER>,
-    configProvider: ConfigRegistryProvider<MAPPER>
+    configProvider: ConfigRegistryProvider<MAPPER, DEFS>
 
 ): EnvironmentProviders {
     return makeEnvironmentProviders([
@@ -38,12 +39,18 @@ export function withAdapter<MAPPER extends Model.ProcessMapper>(adapterService: 
     }
 }
 
-export type ConfigRegistryProvider<MAPPER extends Model.ProcessMapper> = {
+export type ConfigRegistryProvider<MAPPER extends Model.ProcessMapper, DEFS extends ProcessDefinitions<MAPPER>> = {
     provide: typeof CONFIG_REGISTRY_TOKEN;
-    useValue: ConfigRegistry<MAPPER>;
+    useValue: ConfigRegistry<MAPPER, DEFS>;
 }
 
-export function withConfigs<MAPPER extends Model.ProcessMapper>(registry: ConfigRegistry<MAPPER>): ConfigRegistryProvider<MAPPER> {
+/**
+ * Registers a lazy loader per process type. Pass `DEFS` explicitly, so that each loader is checked
+ * against the definition of its process type; it cannot be inferred from the registry.
+ */
+export function withConfigs<MAPPER extends Model.ProcessMapper, DEFS extends ProcessDefinitions<MAPPER>>(
+    registry: ConfigRegistry<MAPPER, DEFS>
+): ConfigRegistryProvider<MAPPER, DEFS> {
     return {
         provide: CONFIG_REGISTRY_TOKEN,
         useValue: registry

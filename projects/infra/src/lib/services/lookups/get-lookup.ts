@@ -1,6 +1,7 @@
 import { inject, Signal } from '@angular/core';
 import { Model } from '@common/models';
-import { ProcessConfig, RequiredLookups } from '../configuration/config.model';
+import { ProcessConfig } from '../configuration/config.model';
+import { RequiredLookups } from '../configuration/process-definition';
 import { LookupsService } from './lookups.service';
 
 export function getLookup<

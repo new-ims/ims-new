@@ -37,14 +37,23 @@ A select without an options rule defaults to an empty list. Set `emptyLabel` to
 allow a null selection. The number and date controls use `number | null`, with
 empty input represented by `null`. Dates are stored as UTC timestamps.
 
-`imsForm<P>()` also accepts an Angular Signal Forms schema or schema function:
+A step component extends `processStep<P, S>()`, which provides a form that is already typed for its
+process types and a signal for every lookup its step requires. `this.imsForm` accepts an Angular
+Signal Forms schema or schema function:
 
 ```typescript
-readonly processForm = imsForm<HolidayProcess>((path) => {
-  required(path.destination);
-  withLookupOptions(path.vacationType, holidayConfig, 'vacationTypes');
-});
+export class HolidayEntry extends processStep<FakeModels.AnyHolidayProcess, 'ENTER'>() {
+  readonly lookups = this.injectActiveLookups();
+  readonly processForm = this.imsForm((path) => {
+    required(path.destination);
+    withOptions(path.vacationType, this.lookups.vacationTypes);
+  });
+}
 ```
+
+See [writing a step component](infra-plan/infrastructure-guide.md#11-writing-a-step-component)
+for the other inherited members. Outside a step component, use the standalone `imsForm<P>(schema)`,
+and `withLookupOptions(path, config, lookupKey)` to read a lookup of a known config.
 
 Both functions accept options with `value` and `label` properties directly.
 `withOptions` accepts a readonly array or a reactive `LogicFn` (including a
@@ -86,9 +95,9 @@ For `CodeValue` lookups, use the reusable mappings:
 
 ```typescript
 // Store the whole CodeValue object.
-withLookupOptions(path.accommodationType, holidayConfig, 'accommodationTypes', codeValueOptions);
+withOptions(path.accommodationType, this.lookups.accommodationTypes, codeValueOptions);
 // Store only the numeric code.
-withLookupOptions(path.accommodationCode, holidayConfig, 'accommodationTypes', codeValueCodeOptions);
+withOptions(path.accommodationCode, this.lookups.accommodationTypes, codeValueCodeOptions);
 ```
 
 When a stored value is no longer listed, the select keeps it and shows its

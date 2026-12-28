@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
 import { FormField, FormRoot } from '@angular/forms/signals';
 import { FakeModels } from '@fake-models';
-import { Checkbox, codeValueOptions, DateInput, FieldWrapper, getLookup, imsForm, NumberInput, Select, TextArea, TextInput, withLookupOptions, withOptions } from '@infra';
+import { Checkbox, codeValueOptions, DateInput, FieldWrapper, NumberInput, Select, TextArea, TextInput, withOptions } from '@infra';
 import type { HolidayActivityLookup } from '../../../../../mock-data/holiday-lookups';
-import { holidayConfig } from '../../config';
+import { processStep } from '../../../../../processes-models';
 
 function activitiesOfType(activities: readonly HolidayActivityLookup[], vacationType: FakeModels.VacationType) {
   return activities.filter((item) => item.vacationType === vacationType).map((item) => item.activity);
@@ -15,19 +15,18 @@ function activitiesOfType(activities: readonly HolidayActivityLookup[], vacation
   templateUrl: './holiday-entry.html',
   styleUrl: './holiday-entry.scss',
 })
-export class HolidayEntry {
-  
+export class HolidayEntry extends processStep<FakeModels.AnyHolidayProcess, 'ENTER'>() {
+  readonly lookups = this.injectActiveLookups();
+  readonly config = this.injectActiveConfig();
 
-  readonly holidayActivities = getLookup(holidayConfig, 'holidayActivities');
-  readonly processForm = imsForm<FakeModels.AnyHolidayProcess>((path) => {
-    withLookupOptions(path.vacationType, holidayConfig, 'vacationTypes');
+  readonly processForm = this.imsForm((path) => {
+    withOptions(path.vacationType, this.lookups.vacationTypes);
     withOptions(
       path.preferredActivity,
-      (ctx) => activitiesOfType(this.holidayActivities(), ctx.valueOf(path.vacationType)),
+      (ctx) => activitiesOfType(this.lookups.holidayActivities(), ctx.valueOf(path.vacationType)),
       codeValueOptions,
     );
-    withLookupOptions(path.accommodationType, holidayConfig, 'accommodationTypes', codeValueOptions);
-    withLookupOptions(path.transportType, holidayConfig, 'transportTypes', codeValueOptions);
+    withOptions(path.accommodationType, this.lookups.accommodationTypes, codeValueOptions);
+    withOptions(path.transportType, this.lookups.transportTypes, codeValueOptions);
   });
 }
-

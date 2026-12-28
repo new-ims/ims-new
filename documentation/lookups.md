@@ -7,10 +7,12 @@ Lookups are stored in a service cache. Before you use a lookup:
 
 ### Load lookups for a step component
 
-For a step component, define the required lookups in the configuration file:
+For a step component, list the required lookups in its entry in the process config (see [the infrastructure guide](infra-plan/infrastructure-guide.md#61-creating-a-config)):
 
 ```typescript
-requiredLookups: ['lookup1', 'lookup2'];
+steps: {
+  MY_STEP: { label: 'My step', requiredLookups: ['lookup1', 'lookup2'] },
+}
 ```
 
 > The available lookups are defined in the process lookup table. More details will be added later.
@@ -51,7 +53,22 @@ If a lookup cannot be loaded, the promise rejects with the loading error.
 
 ## Getting lookup values
 
-Use the `getLookup` function to get a lookup value. The function returns a `Signal<T>`:
+A step component gets a signal for each lookup its step requires from `this.injectActiveLookups()`:
+
+```typescript
+readonly lookups = this.injectActiveLookups();
+// this.lookups.lookup1: Signal<Lookup1Type>
+```
+
+Hooks and services can read any lookup of the active process with `injectLookups`, without importing a config:
+
+```typescript
+fakes.injectLookups<FakeModels.AnyHolidayProcess>().days();
+```
+
+In both cases a lookup starts loading when its property is accessed, not when the object is created or its keys are listed.
+
+If you have a specific config, use the `getLookup` function. It also returns a `Signal<T>`:
 
 ```typescript
 getLookup(config, 'lookup1'): Signal<Lookup1Type>

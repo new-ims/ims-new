@@ -55,13 +55,13 @@ class HolidayEntry extends processStep<FakeModels.AnyHolidayProcess, 'ENTER'>() 
 
   readonly form = this.imsForm((path) => {
     withOptions(path.vacationType, this.lookups.vacationTypes);
-  });
-}
-```
-
-The factory supplies the process type to `this.imsForm(...)`; TypeScript
-cannot infer it for a standalone `imsForm(...)` merely from the enclosing
-class. `withOptions` already accepts a signal of options.
+      });
+    }
+    ```
+    
+    The factory supplies the process type to `this.imsForm(...)`; TypeScript
+    cannot infer it for a standalone `imsForm(...)` merely from the enclosing
+    class. `withOptions` already accepts a signal of options.
 
 For differing step lookup requirements, the inferred lookup shape should act
 like this:

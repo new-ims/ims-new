@@ -1,15 +1,16 @@
-import { getLookup } from '@infra';
+import { inject } from '@angular/core';
+import { defineProcess } from '@infra';
 import { fakes } from '../../../processes-models';
 import { isRemoteUser } from '../../services/common-predicates';
 import { FakeService } from '../../services/fake.service';
-import { inject } from '@angular/core';
 import { FakeModels } from '@fake-models';
 import { Promises, updateMany, updateManyIf } from '@common/utils';
 import { onEnterHolidayStep } from './services/entires';
 import { HolidayRequest } from './components/holiday-request/holiday-request';
 import { HolidayEntry } from './components/holiday-entry/holiday-entry';
 
-const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processType) => ({
+// Everything except the step components, which derive their types from this object.
+export const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processType) => ({
   processName: processType === 'holiday' ? 'Holiday Process' : 'Holiday Continuation Process',
   verifyInsured: true,
   onEnter: async (process) => {
@@ -49,35 +50,29 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
       getter: () => inject(FakeService).getTransportTypes(),
     },
   },
-  steps: [
-    {
-      name: 'ENTER',
+  steps: {
+    ENTER: {
       label: 'כניסה',
-      component: HolidayEntry,
       requiredLookups: ['vacationTypes', 'holidayActivities', 'accommodationTypes', 'transportTypes'],
       overrideIsEnabled: _ => [true, 'Enter step is always enabled'],
     },
-    {
-      name: 'REQUEST',
+    REQUEST: {
       label: 'טופס בקשה',
-      component: HolidayRequest,
+      requiredLookups: ['days'],
       overrideIsEnabled: (process) => [
         process.vacationType !== 'business',
         'vacation type must not be business',
       ],
-      requiredLookups: ['days'],
-
     },
-    {
-      name: 'SCHEDULE',
+    SCHEDULE: {
       label: 'לוח זמנים',
+      requiredLookups: ['days', { key: 'culturalActivities', timing: 'afterEnter' }],
       overrideReadonly: (process) => [
         process.vacationType === 'leisure',
         'vacation type must be leisure',
       ],
-      requiredLookups: ['days', { key: 'culturalActivities', timing: 'afterEnter' }],
       onEnter: async (process) => {
-        getLookup(holidayConfig, 'days')();
+        fakes.injectLookups<FakeModels.AnyHolidayProcess>().days();
         await Promises.delay(200, `Entering ${processType} schedule step`);
 
         let res = {
@@ -99,21 +94,19 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
         return res;
       },
     },
-    {
-      name: 'TASKS-SYNCHRONIZE',
+    'TASKS-SYNCHRONIZE': {
       label: 'סנכרון משימות',
+      requiredLookups: ['days', 'primes'],
       overrideReadonly: (process) => [
         process.vacationType === 'adventure',
         'vacation type must be adventure',
       ],
-      requiredLookups: ['days', 'primes'],
       onEnter: async (process) => onEnterHolidayStep(process),
     },
-    {
-      name: 'APPROVAL_AUTHORITY',
+    APPROVAL_AUTHORITY: {
       label: 'אישור',
     },
-  ],
+  },
   infos: [
     {
       id: 'INFO-1',
@@ -145,6 +138,11 @@ const holidayBuilder = fakes.builder<FakeModels.AnyHolidayProcess>()((processTyp
     return [false, 'Process must not be in the past or vacation type must be cultural'];
   },
 }));
+
+const holidayBuilder = holiday.withComponents({
+  ENTER: HolidayEntry,
+  REQUEST: HolidayRequest,
+});
 
 export const holidayConfig = holidayBuilder('holiday');
 export const holidayContConfig = holidayBuilder('holiday-cont');
