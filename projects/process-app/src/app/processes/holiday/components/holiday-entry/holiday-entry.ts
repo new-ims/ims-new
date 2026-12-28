@@ -16,6 +16,8 @@ function activitiesOfType(activities: readonly HolidayActivityLookup[], vacation
   styleUrl: './holiday-entry.scss',
 })
 export class HolidayEntry {
+  
+
   readonly holidayActivities = getLookup(holidayConfig, 'holidayActivities');
   readonly processForm = imsForm<FakeModels.AnyHolidayProcess>((path) => {
     withLookupOptions(path.vacationType, holidayConfig, 'vacationTypes');
