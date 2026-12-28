@@ -21,10 +21,12 @@
   4. There are other types, not just CodeValue, for example KeyValue or arrays or tuples
   5. The are complex objects as options, we present a value calculated from the option, and we hold in the form a unique identifier of that object.
 
+# Kobis next tasks
 
 - [ ] Layout components
 - [ ] missing controls (radio, toggle, auto complete)
 - [ ] Config improvements
+- [ ] Validation feedback in field wrapper (in tooltip)
 - [ ] Writeback
 
 
@@ -55,11 +57,6 @@ Scenario 2
 Complete Step -----> Calculate the current selected Step          -----------> Enter Step
 
 
-
-# Kobi Tasks
-
-1. Create Components for Layout, Controls, Expanders, etc
-2. Implement "Writeback" package that allows to support different types of form writeback to process store
 
 
 
