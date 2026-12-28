@@ -1183,7 +1183,7 @@ Inside a rule, `ctx.value()` is the field's value and `ctx.valueOf(otherPath)` r
 
 ### 12.4 Options for selects
 
-A select's options are **field metadata**, declared in the schema with `withOptions` or `withLookupOptions` ([with-options.ts](../projects/infra/src/lib/forms/schema/with-options.ts)). A select without an options rule has no options.
+A select's options are **field metadata**, declared in the schema with `withOptions` ([with-options.ts](../projects/infra/src/lib/forms/schema/with-options.ts)). A select without an options rule has no options.
 
 **`withOptions(path, source, mapping?)`**: `source` is an array, a signal, or a reactive `LogicFn` (`ctx => items`).
 
@@ -1196,8 +1196,6 @@ withOptions(path.superClaim.submitedBy,
   () => [...(this.lookups.claimDetailsCodeValue().claimApplicantCodeValueList ?? [])].sort((a, b) => a.code - b.code),
   codeValueCodeOptions);
 ```
-
-**`withLookupOptions(path, config, lookupKey, mapping?)`**: reads a lookup **whose value is an array** from a specific config. It ties the component to that config, so do not use it in shared components.
 
 **Mappings** decide what the field stores, what the user sees, and how a stored value is matched to an option:
 
@@ -1664,7 +1662,7 @@ The test plan requires the same set of calls per action ([test plan §1.3, §5](
 7. Components must render correctly with the lookups' default values.
 8. Apply `stepsVm().selectedStep.isReadonly` to the form yourself.
 9. `required` rejects `false`. Use a `validate` rule for "boolean must be chosen".
-10. Selects get their options from `withOptions` / `withLookupOptions`; choose the mapping by what the server stores (object vs code). De-duplicate keys.
+10. Selects get their options from `withOptions`; choose the mapping by what the server stores (object vs code). De-duplicate keys.
 11. Do not use lookups for data the legacy app reloads on every entry.
 12. Do not invent infra APIs. If you need something from [§17](#17-what-the-infrastructure-does-not-contain-yet), either use the interim approach or add it to the infra deliberately, in the infra project, exported from `public-api.ts`, and say so.
 13. Follow [AGENTS.md](../AGENTS.md): standalone components, signals, `@Service()`, `inject()`, native control flow, no `ngClass`/`ngStyle`, WCAG AA.

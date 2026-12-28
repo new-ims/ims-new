@@ -32,7 +32,7 @@ to provide a label:
 ```
 
 For checkboxes, set `[inline]="true"` to place the control beside its label.
-Define options in the field schema using `withOptions` or `withLookupOptions`.
+Define options in the field schema using `withOptions`.
 A select without an options rule defaults to an empty list. Set `emptyLabel` to
 allow a null selection. The number and date controls use `number | null`, with
 empty input represented by `null`. Dates are stored as UTC timestamps.
@@ -52,12 +52,11 @@ export class HolidayEntry extends processStep<FakeModels.AnyHolidayProcess, 'ENT
 ```
 
 See [writing a step component](infra-plan/infrastructure-guide.md#11-writing-a-step-component)
-for the other inherited members. Outside a step component, use the standalone `imsForm<P>(schema)`,
-and `withLookupOptions(path, config, lookupKey)` to read a lookup of a known config.
+for the other inherited members. Outside a step component, use the standalone `imsForm<P>(schema)`.
+To use a lookup of a specific config there, pass `getLookup(config, 'key')` to `withOptions`.
 
-Both functions accept options with `value` and `label` properties directly.
 `withOptions` accepts a readonly array or a reactive `LogicFn` (including a
-signal); `withLookupOptions` reads the named lookup reactively.
+signal, such as a lookup). Options with `value` and `label` properties need no mapping.
 For cascading options, a `LogicFn` can read another field with `context.valueOf`.
 The [holiday entry example](../projects/process-app/src/app/processes/holiday/components/holiday-entry/holiday-entry.ts)
 filters activities by vacation type. Changing the type preserves an unlisted
