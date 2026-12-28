@@ -14,7 +14,7 @@
 
 
 # Forms
-- [ ] The withOptions requires a little more thinking. there are some edge cases that we need to consider
+- [x] The withOptions requires a little more thinking. there are some edge cases that we need to consider
   1. The form holds CodeValue and the lookup is a list of CodeValue objects, so we need to ensure that the comparison and selection logic correctly matches the values.
   2. The form holds only the code and the lookup is a list of CodeValue objects, so we need to ensure that the comparison and selection logic correctly matches the code with the corresponding CodeValue object.
   3. The lookup holds CodeValueDescription objects, and the form holds either a reference to one or just code.
@@ -23,6 +23,10 @@
 
 
 - [ ] Layout components
+- [ ] missing controls (radio, toggle, auto complete)
+- [ ] Config improvements
+- [ ] Writeback
+
 
 Scenario 1
 ----------

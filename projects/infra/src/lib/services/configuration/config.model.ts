@@ -10,7 +10,6 @@ import type {
   LookupDefinitions,
   LookupRegistry,
   LookupValuesOf,
-  ProcessDefinitions,
   RequiredLookupKeyOf,
   RequiredLookups,
   StepNameOf,
@@ -160,12 +159,20 @@ export type StepComponents<P extends Model.BaseProcess, Lookup, Steps> = {
   >;
 };
 
-/** Builds the config of one of the process types that a definition describes. */
-export type ProcessConfigBuilder<P extends Model.BaseProcess, Lookup, Steps> = <
-  Key extends Model.ProcessType<P>,
->(
+type BuildConfig<P extends Model.BaseProcess, Lookup, Steps> = <Key extends Model.ProcessType<P>>(
   processType: Key,
 ) => DefinedProcessConfig<SharedDefinition<P, Lookup, Steps>, Model.ProcessOf<P, Key>>;
+
+/**
+ * Builds the config of one of the process types that a definition describes. It carries the types of
+ * the definition, so that a process registry is enough to find them.
+ */
+export type ProcessConfigBuilder<P extends Model.BaseProcess, Lookup, Steps> = BuildConfig<
+  P,
+  Lookup,
+  Steps
+> &
+  TypedDefinition<P, Lookup, Steps>;
 
 type ComponentRegistration<P extends Model.BaseProcess, Lookup, Steps> = {
   /** Completes the definition with the components of its steps. */
@@ -212,17 +219,23 @@ export type DefinedProcessConfig<DEFS, P extends Model.BaseProcess> = P extends 
   : never;
 //#endregion Complete configs
 
-/** Maps each process type of the mapper to a lazy loader of that process's config. */
-export type ConfigRegistry<
-  MAPPER extends Model.ProcessMapper = Model.ProcessMapper,
-  DEFS extends ProcessDefinitions<MAPPER> = ProcessDefinitions<MAPPER>,
-> = {
+type ProcessTypeOf<P extends Model.BaseProcess> = {
+  readonly processType: Model.ProcessType<P>;
+};
+
+type RegisteredBuilder<P extends Model.BaseProcess> = TypedDefinition<P, object, object> &
+  ((processType: Model.ProcessType<P>) => ProcessTypeOf<P>);
+
+/** Maps each process type of the mapper to a lazy loader of its config builder. */
+export type ConfigRegistry<MAPPER extends Model.ProcessMapper = Model.ProcessMapper> = {
   readonly [K in Model.ProcessTypeKeys<MAPPER>]: () => Promise<
-    DefinedProcessConfig<DEFS, Model.ProcessOf<MAPPER, K>>
+    RegisteredBuilder<Model.ProcessOf<MAPPER, K>>
   >;
 };
 
 // The infrastructure itself does not know the application's process types.
-export type AnyConfigRegistry = Readonly<Record<string, () => Promise<ProcessConfig>>>;
+type AnyConfigBuilder = (processType: string) => ProcessConfig;
+
+export type AnyConfigRegistry = Readonly<Record<string, () => Promise<AnyConfigBuilder>>>;
 
 export const CONFIG_REGISTRY_TOKEN = new InjectionToken<AnyConfigRegistry>('CONFIG_REGISTRY_TOKEN');

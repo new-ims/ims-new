@@ -1,7 +1,7 @@
 import type { FakeModels } from "@fake-models";
 import { defineProcess } from "@infra";
 
-export const radiantHealth = defineProcess<FakeModels.RadiantHealthProcess>()(() => ({
+const radiantHealth = defineProcess<FakeModels.RadiantHealthProcess>()(() => ({
     processName: 'Radiant Health Process',
     verifyInsured: false,
     lookups: {},
@@ -9,4 +9,4 @@ export const radiantHealth = defineProcess<FakeModels.RadiantHealthProcess>()(()
     infos: []
 }));
 
-export const radiantHealthConfig = radiantHealth.withComponents({})('radiant-health');
+export const radiantHealthBuilder = radiantHealth.withComponents({});

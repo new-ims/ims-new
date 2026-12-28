@@ -4,7 +4,7 @@ import type { AnyStepComponent } from '../../steps/step-context';
 import { createProcessStep } from '../../steps/process-step';
 import { injectProcessLookups } from '../lookups/lookup-signals';
 import type { ProcessDefinition, ProcessDefinitionBody, StepDefinition } from './config.model';
-import type { LookupDefinitions, ProcessDefinitions } from './process-definition';
+import type { DefinitionsIn, LookupDefinitions, ProcessesIn } from './process-definition';
 
 type AnyStepComponents = Readonly<Record<string, Type<AnyStepComponent> | undefined>>;
 type AnyStepDefinitions = Readonly<Record<string, StepDefinition<Model.BaseProcess>>>;
@@ -43,17 +43,17 @@ export function defineProcess<P extends Model.BaseProcess>() {
 }
 
 /**
- * Binds the step API to an application's process types and their definitions. `DEFS` maps each
- * process type to `typeof` its definition, so it needs type-only imports.
+ * Binds the step API to an application's process registry, which maps each process type to a lazy
+ * loader of its config builder: `processes<typeof processRegistry>()`.
  */
-export function processes<
-  MAPPER extends Model.ProcessMapper,
-  DEFS extends ProcessDefinitions<MAPPER>,
->() {
+export function processes<REGISTRY>() {
+  type Processes = ProcessesIn<REGISTRY>;
+  type Definitions = DefinitionsIn<REGISTRY>;
+
   return {
     /** Creates the base class of a step component: `extends processStep<P, S>()`. */
-    processStep: createProcessStep<MAPPER, DEFS>(),
+    processStep: createProcessStep<Processes, Definitions>(),
     /** Injects signals for all lookups of the active config, for use in hooks and services. */
-    injectLookups: <P extends MAPPER>() => injectProcessLookups<DEFS, P>(),
+    injectLookups: <P extends Processes>() => injectProcessLookups<Definitions, P>(),
   };
 }

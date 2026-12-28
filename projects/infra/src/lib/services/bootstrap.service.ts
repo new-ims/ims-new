@@ -44,8 +44,8 @@ import { LoginStore } from '../stores/login/login.store';
   }
 
   async loadConfig(processType: string): Promise<ProcessConfig> {
-    const config = await this.#registry[processType]();
-    return config;
+    const buildConfig = await this.#registry[processType]();
+    return buildConfig(processType);
   }
 
   async loadProcess(processType: string, processKey: string) {

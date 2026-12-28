@@ -60,10 +60,10 @@ readonly lookups = this.injectActiveLookups();
 // this.lookups.lookup1: Signal<Lookup1Type>
 ```
 
-Hooks and services can read any lookup of the active process with `injectLookups`, without importing a config:
+Hooks and services can read any lookup of the active process with `injectLookups` from `app.processes.ts`, without importing a config:
 
 ```typescript
-fakes.injectLookups<FakeModels.AnyHolidayProcess>().days();
+injectLookups<FakeModels.AnyHolidayProcess>().days();
 ```
 
 In both cases a lookup starts loading when its property is accessed, not when the object is created or its keys are listed.

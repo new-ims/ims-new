@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { defineProcess } from '@infra';
-import { fakes } from '../../../processes-models';
+import { injectLookups } from '../../app.processes';
 import { isRemoteUser } from '../../services/common-predicates';
 import { FakeService } from '../../services/fake.service';
 import { FakeModels } from '@fake-models';
@@ -10,7 +10,7 @@ import { HolidayRequest } from './components/holiday-request/holiday-request';
 import { HolidayEntry } from './components/holiday-entry/holiday-entry';
 
 // Everything except the step components, which derive their types from this object.
-export const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processType) => ({
+const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processType) => ({
   processName: processType === 'holiday' ? 'Holiday Process' : 'Holiday Continuation Process',
   verifyInsured: true,
   onEnter: async (process) => {
@@ -72,7 +72,7 @@ export const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processTyp
         'vacation type must be leisure',
       ],
       onEnter: async (process) => {
-        fakes.injectLookups<FakeModels.AnyHolidayProcess>().days();
+        injectLookups<FakeModels.AnyHolidayProcess>().days();
         await Promises.delay(200, `Entering ${processType} schedule step`);
 
         let res = {
@@ -139,10 +139,7 @@ export const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processTyp
   },
 }));
 
-const holidayBuilder = holiday.withComponents({
+export const holidayBuilder = holiday.withComponents({
   ENTER: HolidayEntry,
   REQUEST: HolidayRequest,
 });
-
-export const holidayConfig = holidayBuilder('holiday');
-export const holidayContConfig = holidayBuilder('holiday-cont');

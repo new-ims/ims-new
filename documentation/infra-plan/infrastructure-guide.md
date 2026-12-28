@@ -90,7 +90,7 @@ The aliases are declared in [tsconfig.json](../tsconfig.json). Always import thr
             ┌──────────────────── infra ────────────────────────────┐
             │ BootstrapService.start()  (runs as an APP_INITIALIZER) │
             │   1. adapter.login(urlParams)      → LoginStore        │
-            │   2. registry[processType]()       → ConfigStore       │
+            │   2. load builder, build config    → ConfigStore       │
             │   3. adapter.getProcess(type, key) → ProcessStore      │
             │   4. processStore.enterProcess()                       │
             │        process onEnter → first step lookups + onEnter  │
@@ -318,18 +318,14 @@ The whole infra is wired with one call. The demo app, [process-app/app.config.ts
 
 ```ts
 import { provideInfra, withAdapter, withConfigs } from '@infra';
-import type { FakeDefinitions } from '../processes-models';   // type-only, see below
+import { processRegistry } from './app.processes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideInfra(
       withAdapter(InfraAdapterService),          // your login/getProcess implementation
-      withConfigs<FakeModels.FakeMapper, FakeDefinitions>({   // process type → lazy config loader
-        'holiday':        () => import('./processes/holiday/config').then(m => m.holidayConfig),
-        'holiday-cont':   () => import('./processes/holiday/config').then(m => m.holidayContConfig),
-        'radiant-health': () => import('./processes/radiant-health/config').then(m => m.radiantHealthConfig),
-      }),
+      withConfigs<FakeModels.FakeMapper>(processRegistry),   // process type → lazy config loader
     ),
   ],
 };
@@ -343,7 +339,21 @@ export const appConfig: ApplicationConfig = {
 
 Every process type the app can open needs a registry entry. Configs are loaded lazily, so each process type's code is a separate chunk.
 
-Pass both type arguments to `withConfigs`: each loader is then checked against the definition of its process type ([§6.1](#61-creating-a-config)). Import the definitions type with `import type`; importing the `fakes` object here would move the forms code into the initial bundle.
+The registry is in its own file next to it, [app.processes.ts](../../projects/process-app/src/app/app.processes.ts). It is the only place that connects a process type to the builder of its config:
+
+```ts
+export const processRegistry = {
+  'holiday': () => import('./processes/holiday/config').then((m) => m.holidayBuilder),
+  'holiday-cont': () => import('./processes/holiday/config').then((m) => m.holidayBuilder),
+  'radiant-health': () => import('./processes/radiant-health/config').then((m) => m.radiantHealthBuilder),
+};
+
+export const { processStep, injectLookups } = processes<typeof processRegistry>();
+```
+
+It is used twice: the bootstrapper loads the builder of the active process from it and calls it with the process type, and `processes` takes its type, which is how step components know their step names and lookups ([§11.1](#111-the-minimum)).
+
+Always pass the mapper to `withConfigs`. The compiler then rejects a registry that misses a process type or gives it the builder of another process.
 
 The real app does the same, after loading a JSON server config first ([ims-app/main.ts](../projects/ims-app/src/main.ts), [ims-app/app.config.ts](../projects/ims-app/src/app/app.config.ts)):
 
@@ -424,7 +434,8 @@ The shell projects `<ims-top-bar>` and `<ims-insured-header>` and renders the st
 ```
 BootstrapService.start()
  ├─ login = adapter.login({ params: getUrlParams() })
- ├─ config = await registry[login.processType]()      // lazy import of the config chunk
+ ├─ buildConfig = await registry[login.processType]() // lazy import of the config chunk
+ ├─ config = buildConfig(login.processType)
  ├─ { process } = adapter.getProcess({ processType, processKey })
  ├─ LoginStore.setLoginData(login)
  ├─ ConfigStore.setConfig(config)
@@ -448,7 +459,7 @@ A **process configuration** (`ProcessConfig`) is a plain object that describes o
 A config file has two statements. The first is the **definition**: everything about the process except the step components. The second attaches the components. From [holiday/config.ts](../../projects/process-app/src/app/processes/holiday/config.ts), trimmed:
 
 ```ts
-export const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processType) => ({
+const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processType) => ({
   processName: processType === 'holiday' ? 'Holiday Process' : 'Holiday Continuation Process',
   verifyInsured: true,
   lookups: {
@@ -464,22 +475,21 @@ export const holiday = defineProcess<FakeModels.AnyHolidayProcess>()((processTyp
   infos: [/* … */],
 }));
 
-const holidayBuilder = holiday.withComponents({
+export const holidayBuilder = holiday.withComponents({
   ENTER: HolidayEntry,
   REQUEST: HolidayRequest,
 });
-
-export const holidayConfig = holidayBuilder('holiday');
-export const holidayContConfig = holidayBuilder('holiday-cont');
 ```
 
 - `steps` is an object. The key is the server step name, and the order of the entries is the order of the tabs. (JavaScript moves keys that are whole numbers, such as `'1'`, to the front.)
+- The result is a **builder**, not a config. The infrastructure calls it with the active process type when the application starts, so the config file does not build any config itself.
+- Export the builder as a named `const`, as above. With a default export, or with `withComponents({…})` called inside the registry, the types become circular and the code does not compile.
 - Steps without a component are left out of `withComponents` and show the `DefaultStep` debug view.
 - A definition can describe one process type or several (a process and its continuation, for example). The factory receives the type it is being built for, so parts can differ per type.
 
 > **Why are the components separate?** A step component gets its lookup types from the definition ([§11.1](#111-the-minimum)). If the definition contained the component, each type would depend on the other, and TypeScript rejects that. For the same reason, two things do not work inside the definition:
 > - `component` on a step.
-> - An inline hook that **returns** something computed from `fakes.injectLookups`. Move such a hook to a function with a declared return type, like the one below.
+> - An inline hook that **returns** something computed from `injectLookups`. Move such a hook to a function with a declared return type, like the one below.
 
 **Shared definitions.** If a definition describes several process types, its `onEnter` hooks must return the same process type they receive. Write shared hook functions as generics:
 
@@ -489,22 +499,7 @@ export async function onEnterHolidayStep<P extends FakeModels.AnyHolidayProcess>
 }
 ```
 
-**The application binding.** Map every process type to its definition once per app ([process-app/processes-models.ts](../../projects/process-app/src/processes-models.ts)). Use type-only imports, so that the configs stay in their lazy chunks:
-
-```ts
-import type { holiday } from './app/processes/holiday/config';
-import type { radiantHealth } from './app/processes/radiant-health/config';
-
-export type FakeDefinitions = {
-  readonly 'holiday': typeof holiday;
-  readonly 'holiday-cont': typeof holiday;
-  readonly 'radiant-health': typeof radiantHealth;
-};
-export const fakes = processes<FakeModels.FakeMapper, FakeDefinitions>();
-export const processStep = fakes.processStep;
-```
-
-The bound object provides `processStep` ([§11.1](#111-the-minimum)) and `injectLookups` ([§9.3](#93-reading-lookups)). See [config.lib.ts](../../projects/infra/src/lib/services/configuration/config.lib.ts).
+**Registration.** Add the builder to the process registry, once for each process type it covers, in `app.processes.ts` ([§5.1](#51-provide-the-infrastructure)).
 
 **What is checked.** The compiler rejects a required lookup that is not declared, a lookup default that does not match its getter, a component attached to an unknown step or to a step it was not written for, and a component that does not support every process type of the definition.
 
@@ -834,7 +829,7 @@ SCHEDULE: {
 | Function | Returns | Use it |
 |---|---|---|
 | `this.injectActiveLookups()` | object of `Signal<T>` | In a step component. Contains every lookup the step requires. |
-| `fakes.injectLookups<P>()` | object of `Signal<T>` | At the top of a hook, or in a service. Contains every lookup of the active process, without importing its config. |
+| `injectLookups<P>()` | object of `Signal<T>` | At the top of a hook, or in a service. Contains every lookup of the active process, without importing its config. |
 | `getLookup(config, key)` | `Signal<T>` | When you have a specific config. Triggers loading if needed. |
 | `ensureLookups(config, keys)` | `Signal<boolean>` | When you want a "ready" flag. Triggers loading. |
 | `awaitLookups(config, keys)` | `Promise<void>` | In code without a config entry (reusable components). Rejects if a lookup fails. |
@@ -1462,8 +1457,8 @@ export async function getClaimDetailsCodeValue(process: ImsModels.AnyAmbulatoryP
 1. **Model.** Add the interface(s) in `ims-models` (extend the right base, fix the type key, add `'@class'`, all fields readonly and nullable where the server sends `null`). Add it to the unions in [exported-types.ts](../projects/ims-models/models/exported-types.ts) so it is part of `ImsModels.AnyProcess`.
 2. **API service.** Add a domain `@Service()` with one method per endpoint.
 3. **Lookup getters and hooks.** Write them as functions in `services/*-lookups.ts` and `services/process-management.ts`.
-4. **Config.** Write the definition with `defineProcess<P>()((processType) => ({…}))`, attach the components with `withComponents`, and export a config per process type ([§6.1](#61-creating-a-config)). Add `typeof` the definition to the app's definitions map.
-5. **Registry.** Add `TYPE: () => import('./processes/…/config').then(m => m.typeConfig)` to `withConfigs` in [app.config.ts](../projects/ims-app/src/app/app.config.ts).
+4. **Config.** Write the definition with `defineProcess<P>()((processType) => ({…}))`, attach the components with `withComponents`, and export the resulting builder ([§6.1](#61-creating-a-config)).
+5. **Registry.** Add `TYPE: () => import('./processes/…/config').then((m) => m.typeBuilder)` to `processRegistry` in `app.processes.ts`.
 6. **Run** with a login URL for that process. Steps without a component show the `DefaultStep` debug view, which is useful to check enable/read-only rules before any UI exists.
 
 ### 16.2 Add a step
@@ -1477,7 +1472,7 @@ export async function getClaimDetailsCodeValue(process: ImsModels.AnyAmbulatoryP
 
 1. Add `key: { default, getter }` under `lookups` in the config.
 2. List it in the step's `requiredLookups` (choose `afterEnter` if it depends on `onEnter`).
-3. Read it with `this.injectActiveLookups().key` in the step component, or `ims.injectLookups<P>().key` in a hook.
+3. Read it with `this.injectActiveLookups().key` in the step component, or `injectLookups<P>().key` in a hook.
 
 ### 16.4 Add an info tab
 
@@ -1679,7 +1674,7 @@ The test plan requires the same set of calls per action ([test plan §1.3, §5](
 | **Mapper** | A union of all process interfaces an app supports (`FakeMapper`, `ImsModels.AnyProcess`). |
 | **Config** | `ProcessConfig`: steps, infos, lookups, hooks and rules for one process type. |
 | **Definition** | Everything in a config except the step components, created with `defineProcess`. Component types are derived from it. |
-| **Builder** | The result of `withComponents`: builds the config of a given process type. |
+| **Builder** | The result of `withComponents`: builds the config of a given process type. The bootstrapper calls it. |
 | **Step** | A workflow tab. Has a server name (`CLAIM_DETAILS`). |
 | **Info** | A side tab that is not part of the workflow. |
 | **`stepName`** | The furthest step reached. Steps up to it are enabled. |
@@ -1688,6 +1683,7 @@ The test plan requires the same set of calls per action ([test plan §1.3, §5](
 | **Predicate** | `(process, user) => [boolean, reason]`. |
 | **Lookup** | Cached reference data loaded by key from the config. |
 | **VM (view model)** | `stepsVm` / `infosVm`: computed descriptions of the tabs. |
+| **Process registry** | `processRegistry` in `app.processes.ts`: maps each process type to a lazy loader of its config builder. |
 | **Adapter** | Your implementation of login and getProcess. |
 | **Data service** | A root service with signals for server data that is not part of the process. |
 

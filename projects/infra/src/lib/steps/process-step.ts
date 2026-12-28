@@ -6,7 +6,6 @@ import type { ProcessConfig, ProcessStep } from '../services/configuration/confi
 import type {
   ConflictingLookupOf,
   IsSingle,
-  ProcessDefinitions,
   StepNameOf,
 } from '../services/configuration/process-definition';
 import { getRequiredLookupKeyGroups } from '../services/lookups/get-lookup';
@@ -99,18 +98,12 @@ type StepErrors<
   : [error: 'The process type must be a member of the application process mapper'];
 
 /** Creates the base class of a component that implements step `S` for every process in `P`. */
-export type ProcessStepFactory<
-  MAPPER extends Model.ProcessMapper,
-  DEFS extends ProcessDefinitions<MAPPER>,
-> = <P extends MAPPER, S extends StepNameOf<DEFS, P>>(
+export type ProcessStepFactory<MAPPER extends Model.ProcessMapper, DEFS> = <P extends MAPPER, S extends StepNameOf<DEFS, P>>(
   ...errors: StepErrors<MAPPER, DEFS, P, S>
 ) => abstract new () => ProcessStepInstance<DEFS, P, S>;
 
 /** Binds the step factory to an application's definitions. Exposed as `processes().processStep`. */
-export function createProcessStep<
-  MAPPER extends Model.ProcessMapper,
-  DEFS extends ProcessDefinitions<MAPPER>,
->(): ProcessStepFactory<MAPPER, DEFS> {
+export function createProcessStep<MAPPER extends Model.ProcessMapper, DEFS>(): ProcessStepFactory<MAPPER, DEFS> {
   // `P` and `S` are erased here. Config registration is what guarantees that a component is only
   // rendered for a process and a step that it declares.
   return (() => ProcessStepBase) as unknown as ProcessStepFactory<MAPPER, DEFS>;

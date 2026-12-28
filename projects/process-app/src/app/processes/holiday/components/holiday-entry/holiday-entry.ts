@@ -3,7 +3,7 @@ import { FormField, FormRoot } from '@angular/forms/signals';
 import { FakeModels } from '@fake-models';
 import { Checkbox, codeValueOptions, DateInput, FieldWrapper, NumberInput, Select, TextArea, TextInput, withOptions } from '@infra';
 import type { HolidayActivityLookup } from '../../../../../mock-data/holiday-lookups';
-import { processStep } from '../../../../../processes-models';
+import { processStep } from '../../../../app.processes';
 
 function activitiesOfType(activities: readonly HolidayActivityLookup[], vacationType: FakeModels.VacationType) {
   return activities.filter((item) => item.vacationType === vacationType).map((item) => item.activity);

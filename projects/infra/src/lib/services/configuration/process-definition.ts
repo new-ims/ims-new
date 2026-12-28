@@ -70,14 +70,22 @@ export type AnyProcessDefinition = {
   readonly [DEFINITION]: DefinitionTypes<object, object, object>;
 };
 
-/** Associates every process type of an application with its definition. */
-export type ProcessDefinitions<MAPPER extends Model.ProcessMapper = Model.ProcessMapper> = {
-  readonly [K in Model.ProcessTypeKeys<MAPPER>]: TypedDefinition<
-    Model.ProcessOf<MAPPER, K>,
-    object,
-    object
-  >;
+/** The definition behind each config builder in a process registry, keyed by process type. */
+export type DefinitionsIn<REGISTRY> = {
+  readonly [K in keyof REGISTRY]: REGISTRY[K] extends () => Promise<infer Builder> ? Builder : never;
 };
+
+type RegisteredProcesses<DEFS> = {
+  readonly [K in keyof DEFS]: DEFS[K] extends AnyProcessDefinition
+    ? DEFS[K][typeof DEFINITION]['processes'][K & keyof DEFS[K][typeof DEFINITION]['processes']]
+    : never;
+};
+
+/** The union of all processes in a process registry. */
+export type ProcessesIn<REGISTRY> = Extract<
+  RegisteredProcesses<DefinitionsIn<REGISTRY>>[keyof REGISTRY],
+  Model.BaseProcess
+>;
 
 /** The definition of process type `Key`; distributes over a union of keys. */
 export type DefinitionOf<DEFS, Key extends string> = Key extends keyof DEFS

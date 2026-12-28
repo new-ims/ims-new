@@ -99,11 +99,11 @@ const betaDefinition = defineProcess<BetaProcess>()(() => ({
   },
 }));
 
-type Definitions = {
-  readonly alpha: typeof alphaDefinition;
-  readonly beta: typeof betaDefinition;
+const registry = {
+  alpha: async () => buildAlpha,
+  beta: async () => buildBeta,
 };
-const app = processes<Mapper, Definitions>();
+const app = processes<typeof registry>();
 
 @Component({
   selector: 'test-trip',
@@ -137,8 +137,8 @@ class SummaryStep extends app.processStep<Mapper, 'SUMMARY'>() {
   readonly lookups = this.injectActiveLookups();
 }
 
-const alphaConfig = alphaDefinition.withComponents({ TRIP: TripStep, SUMMARY: SummaryStep })('alpha');
-const betaConfig = betaDefinition.withComponents({ TRIP: TripStep, SUMMARY: SummaryStep })('beta');
+const buildAlpha = alphaDefinition.withComponents({ TRIP: TripStep, SUMMARY: SummaryStep });
+const buildBeta = betaDefinition.withComponents({ TRIP: TripStep, SUMMARY: SummaryStep });
 
 const PROCESS = new InjectionToken<Mapper>('PROCESS');
 
@@ -184,7 +184,7 @@ function configure(process: Mapper): Backend {
       { provide: PROCESS, useValue: process },
       provideInfra(
         withAdapter(TestAdapter),
-        withConfigs<Mapper, Definitions>({ alpha: async () => alphaConfig, beta: async () => betaConfig }),
+        withConfigs<Mapper>(registry),
       ),
     ],
   });
@@ -224,7 +224,7 @@ describe('defineProcess', () => {
       { name: 'SUMMARY', label: 'S', component: undefined },
       { name: 'TRIP', label: 'T', component: undefined, requiredLookups: ['days'] },
     ]);
-    expect(alphaConfig.steps.map((step) => step.component)).toEqual([TripStep, SummaryStep, undefined]);
+    expect(buildAlpha('alpha').steps.map((step) => step.component)).toEqual([TripStep, SummaryStep, undefined]);
   });
 });
 
@@ -236,11 +236,10 @@ describe('processStep', () => {
   it.each([
     {
       processType: 'alpha' as const,
-      config: alphaConfig,
       countries: ['FR', 'IT'],
       own: { alphaNote: 'note of alpha-1', late: 7 },
     },
-    { processType: 'beta' as const, config: betaConfig, countries: ['JP'], own: { betaLimit: 42 } },
+    { processType: 'beta' as const, countries: ['JP'], own: { betaLimit: 42 } },
   ])('gives a shared component the active $processType context', async (expected) => {
     configure(createProcess(expected.processType));
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -248,7 +247,8 @@ describe('processStep', () => {
 
     expect(step.processType).toBe(expected.processType);
     expect(step.process().processKey).toBe(`${expected.processType}-1`);
-    expect(step.config).toBe(expected.config);
+    expect(step.config.processType).toBe(expected.processType);
+    expect(step.config).toBe(TestBed.inject(ConfigStore).config());
     expect(step.store).toBe(TestBed.inject(ProcessStore));
     expect(step.lookups.countries().map((item) => item.value)).toEqual(expected.countries);
 
@@ -347,7 +347,7 @@ describe('processStep', () => {
     const create = () => TestBed.runInInjectionContext(() => new SummaryStep());
     expect(create).toThrow('requires an active config');
 
-    TestBed.inject(ConfigStore).setConfig(alphaConfig as never);
+    TestBed.inject(ConfigStore).setConfig(buildAlpha('alpha') as never);
     expect(create).toThrow('requires an active process');
   });
 });

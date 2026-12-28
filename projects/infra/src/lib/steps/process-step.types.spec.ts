@@ -5,6 +5,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 import {
   defineProcess,
   DefinedProcessConfig,
+  DefinitionsIn,
   getLookup,
   processes,
   withConfigs,
@@ -75,13 +76,14 @@ const beta = defineProcess<BetaProcess>()(() => ({
 
 const gamma = defineProcess<GammaProcess>()(() => ({ ...common, lookups: {}, steps: {} }));
 
-type Definitions = {
-  readonly alpha: typeof alpha;
-  readonly beta: typeof beta;
-  readonly gamma: typeof gamma;
+const registry = {
+  alpha: async () => alphaBuilder,
+  beta: async () => betaBuilder,
+  gamma: async () => gammaBuilder,
 };
+type Definitions = DefinitionsIn<typeof registry>;
 
-const app = processes<Mapper, Definitions>();
+const app = processes<typeof registry>();
 
 class SharedStep extends app.processStep<Shared, 'COMMON'>() {
   readonly process = this.injectActiveProcess();
@@ -95,6 +97,11 @@ class SharedStep extends app.processStep<Shared, 'COMMON'>() {
 class AlphaStep extends app.processStep<AlphaProcess, 'ALPHA'>() {}
 class AlphaCommonStep extends app.processStep<AlphaProcess, 'COMMON'>() {}
 class PlainComponent {}
+
+// As in an application, the components attached here get their types from the registry above.
+const alphaBuilder = alpha.withComponents({ COMMON: SharedStep });
+const betaBuilder = beta.withComponents({ COMMON: SharedStep });
+const gammaBuilder = gamma.withComponents({});
 
 describe('typed process steps', () => {
   it('derives the member types from the process types and step', () => {
@@ -194,8 +201,6 @@ describe('typed process steps', () => {
         // @ts-expect-error components are attached with `withComponents`
         steps: { STEP: { label: '', component: PlainComponent } },
       }));
-      // @ts-expect-error alpha's definition cannot describe beta
-      processes<Mapper, Record<'alpha' | 'beta' | 'gamma', typeof alpha>>();
     });
   });
 
@@ -230,8 +235,13 @@ describe('typed process steps', () => {
       }));
       expectTypeOf(shared.withComponents({})('beta').processType).toEqualTypeOf<'beta'>();
 
-      type SharedDefinitions = Record<'alpha' | 'beta', typeof shared>;
-      const sharedApp = processes<Shared, SharedDefinitions>();
+      const sharedRegistry = {
+        alpha: async () => shared.withComponents({}),
+        beta: async () => shared.withComponents({}),
+      };
+      withConfigs<Shared>(sharedRegistry);
+
+      const sharedApp = processes<typeof sharedRegistry>();
       class Both extends sharedApp.processStep<Shared, 'COMMON'>() {}
       class OnlyAlpha extends sharedApp.processStep<AlphaProcess, 'COMMON'>() {}
       shared.withComponents({ COMMON: Both });
@@ -244,23 +254,19 @@ describe('typed process steps', () => {
     });
   });
 
-  it('checks lazy loaders against their process type', () => {
+  it('checks the registry against the process types of the application', () => {
     typeCheck(() => {
-      const alphaConfig = alpha.withComponents({})('alpha');
-      const betaConfig = beta.withComponents({})('beta');
-      const gammaConfig = gamma.withComponents({})('gamma');
-      withConfigs<Mapper, Definitions>({
-        alpha: async () => alphaConfig,
-        beta: async () => betaConfig,
-        gamma: async () => gammaConfig,
-      });
-      withConfigs<Mapper, Definitions>({
-        // @ts-expect-error beta's config is registered for alpha
-        alpha: async () => betaConfig,
-        beta: async () => betaConfig,
-        gamma: async () => gammaConfig,
-      });
+      withConfigs<Mapper>(registry);
+      // @ts-expect-error beta's builder is registered for alpha
+      withConfigs<Mapper>({ ...registry, alpha: registry.beta });
+      const { gamma: _, ...incomplete } = registry;
+      // @ts-expect-error gamma is missing
+      withConfigs<Mapper>(incomplete);
+      // @ts-expect-error a definition without its components is not a builder
+      withConfigs<Mapper>({ ...registry, alpha: async () => alpha });
+
       // The config-based helpers still infer from a complete config.
+      const alphaConfig = alpha.withComponents({})('alpha');
       expectTypeOf(getLookup(alphaConfig, 'choices')).toEqualTypeOf<Signal<Choice[]>>();
     });
   });
